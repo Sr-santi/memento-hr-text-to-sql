@@ -659,6 +659,8 @@ Files: `adapter.py`, `hf_job.py`, `plots.py` (`adapter_v2`), [seed 1](runs/20261
 
 ## How to add a run
 
+To compare a new option with the old ones, score it on the same questions (or seeds) as the options it competes with, then add it to the matching decision in `compare.py` and re-run it. The Results tables in both READMEs update from the saved runs.
+
 ```python
 from track import log_run
 log_run("short-name", kind="sim" | "real" | "unit", question="What does this answer?",
