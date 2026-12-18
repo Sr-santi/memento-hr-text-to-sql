@@ -1,0 +1,35 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["torch", "transformers>=5", "peft", "duckdb", "pandas", "matplotlib"]
+# ///
+"""Runs the harness-adapter experiment (adapter.py) on a Hugging Face Jobs GPU instead of the laptop (see E14).
+
+Mounts: /code = this experiments/ folder (read-only), /out = a writable HF bucket for the results.
+It runs `adapter.py base`, then `adapter.py train right STEPS`, and copies runs/ and registry.jsonl to /out after each,
+so partial results survive. Locally, `hf_pull.py` merges them back into the register.
+
+    hf jobs uv run --flavor t4-small --timeout 45m -e GIT_COMMIT=$(git rev-parse --short HEAD) \
+        -v ./experiments:/code -v hf://buckets/USER/memento-hr-runs:/out experiments/hf_job.py 200
+"""
+import shutil
+import subprocess
+import sys
+import urllib.request
+from pathlib import Path
+
+CODE, OUT, WORK = Path("/code"), Path("/out"), Path("/work")
+CSV_URL = ("https://huggingface.co/spaces/Zhibekaa/female_male_salary_dep/resolve/main/"
+           "WA_Fn-UseC_-HR-Employee-Attrition.csv?download=true")
+steps = sys.argv[1] if len(sys.argv) > 1 else "200"
+
+shutil.copytree(CODE, WORK / "experiments", ignore=shutil.ignore_patterns("runs", "__pycache__"))
+(WORK / "experiments" / "runs").mkdir()
+(WORK / "data").mkdir()
+urllib.request.urlretrieve(CSV_URL, WORK / "data" / "hr_attrition.csv")
+subprocess.run(["nvidia-smi"], check=False)
+
+for args in (["base"], ["train", "right", steps]):
+    subprocess.run([sys.executable, "experiments/adapter.py", *args], cwd=WORK, check=True)
+    shutil.copytree(WORK / "experiments" / "runs", OUT / "runs", dirs_exist_ok=True)
+    shutil.copy(WORK / "experiments" / "registry.jsonl", OUT / "registry.jsonl")
+    print("saved to /out after", args, flush=True)

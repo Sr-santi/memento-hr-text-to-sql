@@ -33,7 +33,8 @@ GLOSSARY = {"Flight Risk": "PerformanceRating = 4 AND MonthlyIncome < 5000 AND T
 TERMS = list(QUESTIONS)
 ROOT = Path(__file__).parent.parent
 OUT = ROOT / "experiments" / "runs" / "_adapters"
-DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
+DEVICE = "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+HARDWARE = torch.cuda.get_device_name(0) if DEVICE == "cuda" else "Apple M5 (MPS)" if DEVICE == "mps" else "CPU"
 MIN_FREE_GB, MPS_FRACTION = 6.0, 0.5
 
 
@@ -44,6 +45,8 @@ def guard():
     2. refuse to start with less than MIN_FREE_GB free + inactive memory (close Docker, other notebooks, old runs);
     3. cap PyTorch's GPU memory at MPS_FRACTION of what macOS recommends, so an overrun stops with an
        out-of-memory error instead of squeezing the whole machine."""
+    if sys.platform != "darwin":  # cloud GPU (HF Jobs): no sleep or shared-memory risk
+        return
     if not os.environ.get("ADAPTER_CAFFEINATED"):
         os.environ["ADAPTER_CAFFEINATED"] = "1"
         os.execvp("caffeinate", ["caffeinate", "-i", sys.executable, *sys.argv])
@@ -121,7 +124,7 @@ def evaluate(model, tok, memory, idx, k=8):
 def load(adapter=None):
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(MODEL, padding_side="left")
-    model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.bfloat16).to(DEVICE)
+    model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float16 if DEVICE == "cuda" else torch.bfloat16).to(DEVICE)  # T4 has no bf16
     if adapter:
         from peft import PeftModel
         model = PeftModel.from_pretrained(model, adapter).to(DEVICE)
@@ -141,7 +144,7 @@ def base():
     s = summary(df)
     print(s, f"\n{time.perf_counter() - t0:.0f}s")
     log_run("adapter-base-model", "real", f"Before training: how often does {MODEL} pass, with and without memory?",
-            {"model": MODEL, "device": DEVICE, "k": 8, "questions": 30, "max_new_tokens": 160, "policy": "writes SQL directly"},
+            {"model": MODEL, "device": DEVICE, "hardware": HARDWARE, "k": 8, "questions": 30, "max_new_tokens": 160, "policy": "writes SQL directly"},
             {f"{m} {c}": s.loc[m, c] for m in s.index for c in s.columns} | {"seconds": round(time.perf_counter() - t0)},
             "pass@8 = 0 for a question means GRPO gets no advantage on it. The share with 0 < rate < 1 is what GRPO can learn from.",
             series=df)
@@ -204,7 +207,7 @@ def train(memory, steps=40, G=8, lr=1e-4):
     ax.set_ylim(-0.05, 1.05); ax.set_xlabel("GRPO step (1 question x 8 samples)"); ax.set_ylabel("share of samples right")
     ax.set_title(f"Harness adapter training, memory = {memory}"); ax.legend()
     log_run(f"adapter-grpo-{memory}", "real", f"Harness adapter: does GRPO + LoRA on {MODEL} learn the task (memory = {memory})?",
-            {"model": MODEL, "device": DEVICE, "train_questions": "paraphrases 0-5 per term (18)", "eval": "held-out 6-9 (12) and train (18)",
+            {"model": MODEL, "device": DEVICE, "hardware": HARDWARE, "train_questions": "paraphrases 0-5 per term (18)", "eval": "held-out 6-9 (12) and train (18)",
              "memory_in_training": memory, "steps": steps, "group": G, "lr": lr, "optimizer": "AdamW",
              "lora": "r 16, alpha 32, all linear", "loss": "Dr. GRPO, on-policy, 1 update per group, no KL",
              "max_new_tokens": 96, "temperature": 1.0, "dtype": "float32"},

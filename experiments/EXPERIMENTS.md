@@ -398,7 +398,7 @@ Files: [runs/20261218-0654-adapter-grpo-right-crash](runs/20261218-0654-adapter-
 **Next experiments that would teach the most:**
 1. ~~Log which cases were shown in `real_stream.py`~~: done in E12. They were retrieval errors.
 2. Embed question + plan + feedback (E8) and re-run the real stream, to see if it removes the 2 retrieval misses.
-3. Re-run the GRPO adapter with the E14 guards. Or, if the machine stays short of memory, run it on a free cloud GPU (Kaggle or Colab T4).
+3. Re-run the GRPO adapter on a cloud GPU: `hf_job.py` on Hugging Face Jobs (t4-small, $0.40/h, about 20 min, so about US$0.13 per run at 2026-12-18 prices). `hf_pull.py` merges the results into this register.
 4. Measure the course's LLM judge the way E5 measured Jev.
 5. Add many look-alike glossary terms, so that similar stops meaning useful. That is the only setting where a learned ranking has room to win.
 

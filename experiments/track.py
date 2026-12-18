@@ -4,6 +4,7 @@
     log_run("q-arch", kind="sim", question="...", config={...}, metrics={...}, notes="...", series=df, plots={"x.png": fig})
 """
 import json
+import os
 import platform
 import subprocess
 from datetime import datetime
@@ -19,7 +20,7 @@ def log_run(name, kind, question, config, metrics, notes="", series=None, plots=
     run_id = f"{when[:10].replace('-', '')}-{when[11:].replace(':', '')}-{name}"
     folder = RUNS / run_id
     folder.mkdir(parents=True, exist_ok=True)
-    commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=HERE).stdout.strip()
+    commit = os.environ.get("GIT_COMMIT") or subprocess.run(["git", "rev-parse", "--short", "HEAD"], capture_output=True, text=True, cwd=HERE).stdout.strip()
     entry = {"id": run_id, "date": when, "name": name, "kind": kind, "question": question, "config": config,
              "metrics": metrics, "notes": notes, "git": commit or "uncommitted", "python": platform.python_version()}
     (folder / "run.json").write_text(json.dumps(entry, indent=1, ensure_ascii=False, default=str))
