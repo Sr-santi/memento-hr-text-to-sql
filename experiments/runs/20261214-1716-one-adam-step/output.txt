@@ -1,0 +1,4 @@
+params 1573889
+r=0.0: Q 0.499->0.083 | unrelated pair 0.496->0.479 | loss 0.691 | dL/dz=Q-r=+0.499 | max|Δw| 0.0100
+r=1.0: Q 0.083->0.259 | unrelated pair 0.479->0.485 | loss 2.485 | dL/dz=Q-r=-0.917 | max|Δw| 0.0074
+r=1.0: Q 0.259->0.495 | unrelated pair 0.485->0.490 | loss 1.351 | dL/dz=Q-r=-0.741 | max|Δw| 0.0079

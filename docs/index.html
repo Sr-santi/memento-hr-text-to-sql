@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reto V Memento plan</title>
+<meta name="claude:search" content="An explainer, build plan and experiment log for a Memento-style text-to-SQL agent over an HR dataset: planner, DuckDB executor, glossary evaluator, case bank and a Q-network trained with Adam. You ask one question twice with different retrievers, follow a process diagram, read how the RL update works, and compare measured Q-network variants, including a looped transformer, in bar charts and a run register. Light survey-map style.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e4edf0);--sea:light-dark(#bfe3ee,#12313d);
+--brown:light-dark(#a8551b,#e0965e);--mag:light-dark(#d6127e,#ff5aa8);--soft:light-dark(#5a6b73,#9fb3bb);
+--line:light-dark(#13242e33,#e4edf033);--card:light-dark(#ffffff,#10252f);--alt:light-dark(#efeddf,#112a35);--ok:light-dark(#1d6b4a,#6fd3a2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0 0 .5em}
+h1{font-size:clamp(32px,4.6vw,52px)}h2{font-size:clamp(26px,3vw,36px)}h3{font-size:19px;line-height:1.2}
+p{max-width:68ch;margin:0 0 1em}
+code,pre{font-family:"Overpass Mono",ui-monospace,monospace;font-size:14px}
+code{overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0;line-height:1.45}
+.scroll{overflow-x:auto}
+.hero{background:var(--sea)}
+.lede{font-size:18px;max-width:62ch}
+.grid{display:grid;gap:clamp(16px,3vw,32px);margin-top:18px}
+.fig{overflow-x:auto}.fig svg{min-width:680px}
+.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 32px}
+@media(max-width:760px){.panel{grid-template-columns:minmax(0,1fr)}}
+figure{margin:0}.shot{margin:16px 0 0;background:#fbfbf2;border:1px solid var(--line);border-radius:8px;padding:8px;overflow-x:auto}.shot img{display:block;width:100%;min-width:640px;height:auto}
+figcaption{font-size:14px;color:var(--soft);margin-top:8px;max-width:68ch}
+svg.route{width:100%;height:auto;display:block;color:var(--ink)}
+svg.route .node rect{fill:var(--bg);stroke:var(--ink);stroke-width:1.6}
+svg.route .stock rect{fill:var(--bg);stroke:var(--brown);stroke-width:3}
+svg.route .node.on rect,svg.route .stock.on rect{stroke:var(--mag);stroke-width:3.5}
+svg.route text{fill:currentColor;font:600 15px Overpass,sans-serif}
+svg.route text.s{font-weight:400;font-size:13px}
+svg.route .e{fill:none;stroke:currentColor;stroke-width:1.6}
+svg.route .mem{stroke:var(--mag);stroke-width:2.6}
+svg.route .rl{stroke:var(--brown);stroke-width:2.2;stroke-dasharray:6 5}
+svg.route .lab{font-size:13.5px;font-weight:600}
+svg.route .lab.m{fill:var(--mag)}svg.route .lab.b{fill:var(--brown)}
+.panel{background:var(--bg);border-radius:10px;padding:18px}
+.panel h3{margin-bottom:.3em}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+.seg button,.btn{font:600 15px Overpass,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn.go{background:var(--mag);border-color:var(--mag);color:#fff}
+button:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.lbl{font-size:13px;color:var(--soft);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+.out{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.out .big{font-size:40px;font-weight:800;line-height:1}
+.out .big.ok{color:var(--ok)}.out .big.bad{color:var(--mag)}
+.note{font-size:14px;color:var(--soft);margin:.4em 0 0}
+.cases{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:6px}
+.cases li{display:grid;grid-template-columns:minmax(0,1fr) 54px;gap:4px 10px;font-size:13.5px;padding:6px 8px;border-radius:6px}
+.cases li.pick{background:light-dark(#d6127e18,#ff5aa826);outline:1.5px solid var(--mag)}
+.cases .bar{grid-column:1/-1;height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.cases .bar i{display:block;height:100%;background:var(--brown)}
+.cases b{font-weight:600}
+.tag{font-size:12px;font-weight:600;padding:1px 6px;border-radius:4px;border:1px solid currentColor;margin-left:4px;white-space:nowrap}
+.tag.r1{color:var(--ok)}.tag.r0{color:var(--mag)}
+nav.scroll{display:flex;gap:18px;white-space:nowrap;padding-block:12px;border-bottom:1px solid var(--line);font-weight:600}
+nav a{color:var(--ink);flex:none}
+a{color:var(--mag)}
+.nw{white-space:nowrap}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:clamp(16px,3vw,36px)}
+.k{font-size:clamp(38px,5vw,56px);font-weight:800;line-height:1;color:var(--mag);margin:0 0 .15em}
+.eq{background:var(--card);border-left:4px solid var(--brown);padding:6px 16px;margin:12px 0 8px;overflow-x:auto;overflow-y:hidden;font-size:17px}
+.eq .katex-display{margin:.6em 0}
+dl.vars{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0 0 14px;font-size:15px}
+dl.vars dt{text-align:right}
+dl.vars.plain dt{text-align:left;font-weight:600}dl.vars dd{margin:0;color:var(--soft)}
+@media(max-width:600px){dl.vars{font-size:14px;gap:6px 10px}}
+.loops .eq{font-size:15px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid var(--line)}
+th{font-size:14px;color:var(--soft)}
+td:first-child{font-weight:600;white-space:nowrap}
+.loops{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:22px 36px;margin-top:10px}
+.loops>div{border-top:3px solid var(--ok);padding-top:10px}
+.loops>div.bad{border-top-color:var(--mag)}
+.loops strong{font-size:22px;font-weight:800;margin-right:6px}
+.bars{display:grid;gap:8px;margin:10px 0 6px}
+.bars div{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14.5px}
+.bars span.t{height:22px;background:var(--line);border-radius:4px;overflow:hidden}
+.bars span.t i{display:block;height:100%;background:var(--brown)}
+.bars span.t i.hl{background:var(--mag)}
+.bars b{font-weight:800;text-align:right}
+.src{font-size:13px;color:var(--soft);margin-top:4px}
+ol.steps{list-style:none;padding:0;margin:0;display:grid;gap:20px;counter-reset:s}
+ol.steps>li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 16px;counter-increment:s}
+ol.steps>li>*{grid-column:2}
+ol.steps>li::before{content:counter(s);grid-column:1;grid-row:1/span 9;align-self:start;width:40px;height:40px;border-radius:50%;background:var(--ink);color:var(--bg);font-weight:800;display:grid;place-items:center;font-size:18px}
+ol.steps li.key::before{background:var(--mag);color:#fff}
+.code{display:grid;gap:6px}
+.code .copy{justify-self:end;min-height:36px;font-size:13px;padding:4px 12px}
+.dec{background:var(--ink);color:var(--bg)}
+.dec h2,.dec a{color:var(--bg)}
+.dec .k{color:light-dark(#ff7ab8,#d6127e)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band hero">
+<div class="wrap">
+<h1>Run 2 gets “estrellas en ascenso” right because of memory, not RL</h1>
+<p class="lede">Reto V builds a Memento-style text-to-SQL agent: retrieve past cases, plan, run SQL on DuckDB, grade the plan against the HR glossary, store the case, take one Adam step. Follow the magenta route: the case bank carries the rule to the next run. The Q-network only starts to matter once the bank holds more than K cases.</p>
+
+<div class="grid">
+<figure>
+<div class="fig"><svg class="route" viewBox="0 0 1000 440" role="img" aria-label="One episode: question to retriever, planner, executor on DuckDB, answer and evaluator. The evaluator stores the case and its rule in the case bank, which feeds the retriever on the next run, and takes one Adam step on the Q-network, whose scores only change retrieval when the bank holds more than K cases.">
+<defs>
+<marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+<marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#d6127e"/></marker>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#a8551b"/></marker>
+</defs>
+<path class="e" d="M170 72H206" marker-end="url(#ah)"/>
+<path class="e" d="M360 72H396" marker-end="url(#ah)"/>
+<path class="e" d="M550 72H586" marker-end="url(#ah)"/>
+<path class="e" d="M740 72H776" marker-end="url(#ah)"/>
+<path class="e" d="M665 104V146" marker-end="url(#ah)"/>
+<text class="lab" x="365" y="60">top-K</text>
+<text class="lab" x="555" y="60">plan</text>
+<text class="lab" x="745" y="60">SQL</text>
+<path class="e mem" d="M950 104V405H400V364" marker-end="url(#am)"/>
+<text class="lab m" x="470" y="428">stores case + rule from feedback (R1, acts next run)</text>
+<path class="e mem" d="M330 280V108" marker-end="url(#am)"/>
+<text class="lab m" x="214" y="240">past cases</text>
+<path class="e rl" d="M840 104V320H794" marker-end="url(#ab)"/>
+<text class="lab b" x="850" y="250">reward</text>
+<text class="lab b" x="850" y="266">1 Adam step</text>
+<path class="e rl" d="M700 280V232H290V108" marker-end="url(#ab)"/>
+<text class="lab b" x="420" y="224">Q scores, only when bank &gt; K (R2)</text>
+<g class="node" id="n-q"><rect x="20" y="40" width="150" height="64" rx="8"/><text x="95" y="68" text-anchor="middle">Question</text><text class="s" x="95" y="88" text-anchor="middle">“estrellas en ascenso”</text></g>
+<g class="node" id="n-ret"><rect x="210" y="40" width="150" height="64" rx="8"/><text x="285" y="68" text-anchor="middle">Retriever</text><text class="s" x="285" y="88" text-anchor="middle">rank cases, keep K=2</text></g>
+<g class="node" id="n-pl"><rect x="400" y="40" width="150" height="64" rx="8"/><text x="475" y="68" text-anchor="middle">Planner LLM</text><text class="s" x="475" y="88" text-anchor="middle">writes exact filters</text></g>
+<g class="node" id="n-ex"><rect x="590" y="40" width="150" height="64" rx="8"/><text x="665" y="68" text-anchor="middle">Executor LLM</text><text class="s" x="665" y="88" text-anchor="middle">SQL on DuckDB</text></g>
+<g class="node" id="n-ev"><rect x="780" y="40" width="190" height="64" rx="8"/><text x="875" y="68" text-anchor="middle">Evaluator</text><text class="s" x="875" y="88" text-anchor="middle">HR glossary → 0 or 1</text></g>
+<g class="node" id="n-ans"><rect x="590" y="150" width="150" height="50" rx="8"/><text x="665" y="180" text-anchor="middle">Answer to user</text></g>
+<g class="stock" id="n-bank"><rect x="300" y="280" width="200" height="84" rx="14"/><text x="400" y="314" text-anchor="middle">Case bank (stock)</text><text class="s" x="400" y="336" text-anchor="middle">question, plan, reward, feedback</text></g>
+<g class="stock" id="n-qn"><rect x="640" y="280" width="150" height="84" rx="14"/><text x="715" y="314" text-anchor="middle">Q-net (stock)</text><text class="s" x="715" y="336" text-anchor="middle">weights, Adam lr 0.01</text></g>
+</svg></div>
+<figcaption>One episode. Magenta: the memory route (R1) that makes run 2 right. Dashed brown: the RL route (R2), one gradient step per question, with no effect while the bank holds K cases or fewer.</figcaption>
+</figure>
+
+<div class="panel" aria-live="polite">
+<div>
+<h3>Ask it twice</h3>
+<div class="lbl" id="l-start">Start with</div>
+<div class="seg" role="group" aria-labelledby="l-start">
+<button id="b-empty" aria-pressed="true">Empty bank</button>
+<button id="b-warm" aria-pressed="false">Bank with other terms</button>
+</div>
+<div class="lbl" id="l-pol">Retriever</div>
+<div class="seg" role="group" aria-labelledby="l-pol">
+<button id="p-cos" aria-pressed="true">Cosine</button>
+<button id="p-nb" aria-pressed="false">Notebook Q</button>
+<button id="p-mem" aria-pressed="false">Cosine + Memento Q</button>
+</div>
+<div class="row"><button class="btn go" id="run">Ask the question</button><button class="btn" id="reset">Reset</button></div>
+<div class="out" id="out"><p class="note">Press “Ask the question”. The right answer on the real CSV is 30.</p></div>
+</div>
+<div>
+<h3>Case bank, ranked by the retriever</h3>
+<ul class="cases" id="cases"></ul>
+<p class="note">Illustrative walk-through: the planner here always follows a same-term case and always guesses wrong without one. Measured rates are in the checks section.</p>
+</div>
+</div>
+</div>
+</div>
+</header>
+
+<div class="band" style="padding-block:0">
+<nav class="scroll wrap" aria-label="Sections"><a href="#simple">Simply</a><a href="#process">Process</a><a href="#theory">Theory</a><a href="#rl">How RL learns</a><a href="#map">System map</a><a href="#loops">Loops</a><a href="#checks">Checks</a><a href="#experiments">Experiments</a><a href="#plan">Build plan</a><a href="#decide">Decision</a></nav>
+</div>
+
+<section class="band" id="simple">
+<div class="wrap">
+<h2>Explained simply: every piece fixes the previous failure</h2>
+<p>The design is a series of fixes. Each piece exists because the version without it fails. The course notebook builds it in the same order, phases A to D. The goal: ask “¿Cuántos empleados son estrellas en ascenso?” and get 30.</p>
+<ol class="steps">
+<li><h3>Ask an LLM to write SQL: it fails</h3><p>The LLM knows SQL but not what your company means by “Rising Star”. That is company jargon, so it guesses a reasonable-sounding rule, forgets Attrition = 'No' and answers 47. The problem is missing knowledge, not SQL skill.</p></li>
+<li><h3>Split it into planner and executor: still fails</h3><p>The planner decides the steps and filters; the executor writes and runs the SQL on DuckDB. Each part is simpler and easier to check, but the planner still guesses the rule. Better organization doesn’t create knowledge.</p></li>
+<li><h3>Add a teacher: now we know when it’s wrong</h3><p>The evaluator holds the answer key, the HR glossary. After each attempt it gives reward 1 (right) or 0 (wrong) and feedback that states the correct rule. But the agent forgets everything between questions.</p></li>
+<li><h3>Add a notebook (memory): run 2 gets it right</h3><p>Every attempt is saved as a case: question, plan, reward, feedback. Before the next question the agent looks up similar cases and hands them to the planner. Run 1: empty notebook, guess, 47, the teacher writes the rule. Run 2: the planner reads that note, copies the rule and gets 30. The LLM never changes; the notebook it reads does.</p></li>
+<li><h3>The notebook grows: which notes to show?</h3><p>After 100 questions there are 100 notes, but the planner gets only K = 2: the prompt has limited room, more text costs more, and too many notes confuse it. “Most similar” is a first guess, but similar isn’t always useful.</p></li>
+<li class="key"><h3>Let the picker learn: that’s the RL part</h3><p>A librarian (the small neural network) scores each note: how likely is it to lead to a right answer? That score is Q. It hands over the top notes, the teacher gives the reward, and the librarian corrects its score by the error, guess minus reward. Adam applies that correction to its ~1.5 million numbers in small steps. Act, get a reward, adjust, repeat: nobody tells it the right answer, only whether the outcome was good.</p></li>
+</ol>
+
+<h3 style="margin-top:32px">Why we end up with this design</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Question</th><th>Piece</th><th>Analogy</th></tr></thead>
+<tbody>
+<tr><td>Who does the thinking?</td><td>Planner LLM</td><td>The student</td></tr>
+<tr><td>Who does the work?</td><td>Executor + DuckDB</td><td>The calculator</td></tr>
+<tr><td>Who knows the rules?</td><td>Evaluator + glossary</td><td>The teacher with the answer key</td></tr>
+<tr><td>Where do lessons live?</td><td>Case bank</td><td>The notebook of corrections</td></tr>
+<tr><td>Which lessons to show?</td><td>Q-network</td><td>The librarian</td></tr>
+<tr><td>How does picking improve?</td><td>Reward + Adam</td><td>The librarian learning from results</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="cols" style="margin-top:32px">
+<div>
+<h3>Three things to take away</h3>
+<p><strong>Run 2 works because of the notebook, not the librarian.</strong> With 1 note and room for 2, every note is handed over, so scores don’t matter yet.</p>
+<p><strong>The teacher must be right.</strong> A reward of 1 for a wrong plan puts a wrong rule in the notebook, and later runs copy it.</p>
+<p><strong>The librarian should learn from the notes it handed over.</strong> The course code learns “was this note a success?”, not “did handing it over help?”, so it can hide the failed note that holds the fix.</p>
+</div>
+<div>
+<h3>Mini glossary</h3>
+<dl class="vars plain">
+<dt>Agent</dt><dd>an LLM that can take actions, like running SQL, not just talk</dd>
+<dt>Embedding</dt><dd>a list of numbers for a text’s meaning; similar texts get similar numbers</dd>
+<dt>Retrieval</dt><dd>looking up the most relevant stored texts to put in the prompt, as in RAG</dd>
+<dt>Reward</dt><dd>the teacher’s score after an attempt: 1 right, 0 wrong</dd>
+<dt>Q-value</dt><dd>the librarian’s guess that a note leads to reward 1</dd>
+<dt>Gradient, Adam</dt><dd>the direction that shrinks the error, and the method that takes the steps</dd>
+</dl>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="process" style="background:var(--alt)">
+<div class="wrap">
+<h2>One question, step by step</h2>
+<p>Top row: the answer path, run for every question. Bottom row: what happens after the answer. The green arrow (memory) is what fixes run 2. The dashed pink arrow (the RL) only changes anything once the bank holds more than K = 2 cases.</p>
+<figure class="shot"><img src="process.svg" alt="Flow: question, retriever (cosine + Q, top 2), planner LLM, executor LLM on DuckDB, evaluator (Jev term, glossary SQL count), reward, case bank, Q-network; the bank and the Q-network feed back into the retriever."></figure>
+<p class="src">Drawn from memento_hr.ipynb (cells Memory, Agents and graph). Source docs/process.d2, <span class="nw">2026-12-17</span>.</p>
+</div>
+</section>
+
+<section class="band" id="theory">
+<div class="wrap">
+<h2>Memento learns without touching the LLM</h2>
+<div class="cols">
+<div>
+<h3>Memory is the first learner</h3>
+<p>The planner, executor and evaluator are frozen LLMs. What changes between runs is a case bank (episodic memory) and a small network that decides which cases to show the planner. This is case-based reasoning: solve a new problem by adapting the closest solved ones.</p>
+</div>
+<div>
+<h3>The glossary enters through feedback</h3>
+<p>In the course notebook the glossary lives only in the evaluator. A failed run stores the evaluator’s feedback, which quotes the rule, so the next run’s planner reads the rule from memory. That is why the PDF suggests asking twice.</p>
+</div>
+</div>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th></th><th>Memory (case bank)</th><th>RL (Q-net)</th></tr></thead>
+<tbody>
+<tr><td>What changes</td><td>A new row is added</td><td>1,573,889 weights shift</td></tr>
+<tr><td>Speed</td><td>Works on the very next question</td><td>Needs many questions</td></tr>
+<tr><td>What it learns</td><td>The rule itself, in the feedback text</td><td>Which cases are worth showing</td></tr>
+<tr><td>When it matters</td><td>Always</td><td>Only when the bank holds more than K cases</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="rl" style="background:var(--alt)">
+<div class="wrap">
+<h2>RL here teaches the retriever which memories to show</h2>
+<p>An RL agent sees a state, picks an action, gets a reward, and learns a policy that earns more reward, by trial and error with no labelled answers. In Reto V only the retriever learns; it never teaches the LLM SQL.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>RL term</th><th>In Reto V</th></tr></thead>
+<tbody>
+<tr><td>State s</td><td>The question’s embedding</td></tr>
+<tr><td>Action</td><td>Which past cases c reach the planner (the top K)</td></tr>
+<tr><td>Reward r</td><td>1 if the evaluator says the plan follows the HR glossary, else 0</td></tr>
+<tr><td>Value Q(s, c)</td><td>The network’s estimate that showing c for s gives reward 1</td></tr>
+<tr><td>Policy</td><td>Show the K cases with the highest Q</td></tr>
+<tr><td>Environment</td><td>Planner → executor → DuckDB → evaluator</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 style="margin-top:28px">One decision per episode: a contextual bandit</h3>
+<div class="cols">
+<div>
+<p>Full Q-learning, as in games and robots, has many steps per episode and looks ahead with the Bellman equation:</p>
+<div class="eq">\[ Q(s,a) \;\leftarrow\; r + \gamma \max_{a'} Q(s',a') \]</div>
+<dl class="vars">
+<dt>\(s,\ a\)</dt><dd>the current state and the action taken in it</dd>
+<dt>\(r\)</dt><dd>the reward received right after acting</dd>
+<dt>\(s'\)</dt><dd>the next state the action leads to</dd>
+<dt>\(a'\)</dt><dd>any action available in \(s'\); the max picks the best one</dd>
+<dt>\(\gamma\)</dt><dd>discount factor in \([0,1]\): how much future reward counts</dd>
+</dl>
+</div>
+<div>
+<p>Here an episode is one choice followed by its reward. There is no \(s'\), so the future term disappears and Q only has to predict the reward:</p>
+<div class="eq">\[ Q_\theta(s,c) \;\leftarrow\; r \quad\Longrightarrow\quad Q_\theta(s,c) \approx \Pr(r = 1 \mid s, c) \]</div>
+<dl class="vars">
+<dt>\(s\)</dt><dd>the question, as its embedding \(e_s \in \mathbb{R}^{1536}\)</dd>
+<dt>\(c\)</dt><dd>one stored case (question, plan, reward, feedback), as its embedding \(e_c\)</dd>
+<dt>\(r\)</dt><dd>the evaluator’s reward, 0 or 1</dd>
+<dt>\(\theta\)</dt><dd>the Q-network’s weights, the only thing that is trained</dd>
+<dt>\(\Pr(r=1\mid s,c)\)</dt><dd>the chance of reward 1 when case \(c\) is shown for question \(s\)</dd>
+</dl>
+</div>
+</div>
+
+<h3 style="margin-top:28px">How one update is performed</h3>
+<ol class="steps">
+<li><h3>Act: score every case, keep the top K</h3>
+<div class="eq">\[ Q_\theta(s,c) = \sigma\!\big(w_2^{\top}\,\mathrm{ReLU}(W_1 [\,e_s ; e_c\,] + b_1) + b_2\big) \]</div>
+<div class="eq">\[ \mathcal{C}_K(s) = \operatorname{top}_K \{\, Q_\theta(s,c) : c \in \mathcal{M} \,\} \]</div>
+<dl class="vars">
+<dt>\([\,e_s ; e_c\,]\)</dt><dd>question and case embeddings stacked into one 3072-number vector</dd>
+<dt>\(W_1, b_1\)</dt><dd>first layer: 3072 inputs to 512 hidden units</dd>
+<dt>\(w_2, b_2\)</dt><dd>second layer: 512 hidden units to one number \(z\)</dd>
+<dt>\(\sigma(z)\)</dt><dd>sigmoid \(1/(1+e^{-z})\): squashes \(z\) into a probability between 0 and 1</dd>
+<dt>\(\mathcal{M}\)</dt><dd>the case bank (memory)</dd>
+<dt>\(\mathcal{C}_K(s)\)</dt><dd>the \(K\) cases with the highest Q, which the planner reads (\(K = 2\) in the notebook)</dd>
+</dl>
+<div class="code"><button class="btn copy" data-c="r1">Copy</button><pre id="r1">q_value = self.q_net(state_emb, case_emb)   # concat(question, case) → 512 → ReLU → 1 → sigmoid
+scored_cases.sort(key=lambda x: x[0], reverse=True)
+top_k = scored_cases[:k]</pre></div></li>
+<li><h3>The environment answers with a reward</h3><p>The planner reads those cases, the executor runs the SQL on DuckDB, and the evaluator returns REWARD 0.0 or 1.0.</p>
+<div class="eq">\[ r = \mathbb{1}\big[\text{plan follows the HR glossary}\big] \in \{0, 1\} \]</div>
+<dl class="vars"><dt>\(\mathbb{1}[\cdot]\)</dt><dd>indicator: 1 when the condition holds, 0 otherwise</dd></dl></li>
+<li><h3>Loss: the gradient is the prediction error</h3><p>BCE compares the prediction with the reward. Its gradient with respect to the raw output before the sigmoid is \(Q - r\): predicted 0.5 and got 0 pushes Q down by that error; got 1 pushes it up.</p>
+<div class="eq">\[ \mathcal{L}(\theta) = -\big[\, r \log Q_\theta + (1-r)\log(1 - Q_\theta) \,\big] \]</div>
+<div class="eq">\[ \frac{\partial \mathcal{L}}{\partial z} = Q_\theta - r \]</div>
+<dl class="vars">
+<dt>\(\mathcal{L}(\theta)\)</dt><dd>binary cross-entropy: small when \(Q\) is close to \(r\), large when it is confidently wrong</dd>
+<dt>\(z\)</dt><dd>the network’s raw output before the sigmoid, so \(Q_\theta = \sigma(z)\)</dd>
+<dt>\(Q_\theta - r\)</dt><dd>the prediction error; backprop carries it to every weight</dd>
+</dl></li>
+<li class="key"><h3>Backprop and Adam move every weight</h3><p>loss.backward() computes \(g_t\) for all 1,573,889 weights; optimizer.step() applies Adam:</p>
+<div class="eq">\[ \begin{aligned} m_t &= \beta_1 m_{t-1} + (1-\beta_1)\, g_t & \hat m_t &= \frac{m_t}{1-\beta_1^{\,t}} \\ v_t &= \beta_2 v_{t-1} + (1-\beta_2)\, g_t^2 & \hat v_t &= \frac{v_t}{1-\beta_2^{\,t}} \\ \theta_t &= \theta_{t-1} - \eta\, \frac{\hat m_t}{\sqrt{\hat v_t} + \epsilon} \end{aligned} \]</div>
+<dl class="vars">
+<dt>\(t\)</dt><dd>update number, one per question</dd>
+<dt>\(g_t = \nabla_\theta \mathcal{L}\)</dt><dd>the gradient: how the loss changes with each weight</dd>
+<dt>\(m_t\)</dt><dd>running average of the gradient (momentum), \(\beta_1 = 0.9\)</dd>
+<dt>\(v_t\)</dt><dd>running average of the squared gradient (its scale), \(\beta_2 = 0.999\)</dd>
+<dt>\(\hat m_t, \hat v_t\)</dt><dd>the same averages corrected for starting at zero</dd>
+<dt>\(\eta\)</dt><dd>learning rate, 0.01 in the notebook</dd>
+<dt>\(\epsilon\)</dt><dd>tiny constant (\(10^{-8}\)) that avoids dividing by zero</dd>
+</dl>
+<p>On the first step \(\hat m_1 = g_1\) and \(\hat v_1 = g_1^2\), so every weight moves by \(\eta \cdot \operatorname{sign}(g_1) = \pm 0.01\), whatever the gradient’s size.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Update</th><th>Reward</th><th>Q for that pair</th><th>Error Q − r</th><th>Unrelated pair</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>0</td><td>0.499 → 0.083</td><td>+0.50</td><td>0.496 → 0.479</td></tr>
+<tr><td>2</td><td>1</td><td>0.083 → 0.259</td><td>−0.92</td><td>0.479 → 0.485</td></tr>
+<tr><td>3</td><td>1</td><td>0.259 → 0.495</td><td>−0.74</td><td>0.485 → 0.490</td></tr>
+</tbody>
+</table>
+</div>
+<p class="src">The notebook’s network, 1536-d random unit vectors, Adam lr 0.01, seed 0. File one_step.py, <span class="nw">2026-12-14</span>. One step moves the trained pair a lot and almost nothing else: it memorises pairs fast and generalises slowly.</p></li>
+</ol>
+
+<h3 style="margin-top:28px">Two places the notebook isn’t real RL yet</h3>
+<div class="loops">
+<div class="bad"><strong>Credit</strong> The reward should credit the cases that were shown, the action. The notebook trains on (question, the case it just created), so Q learns “was this a success”, not “did showing this help”. Fix, step 4 of the build plan:
+<div class="eq">\[ \mathcal{L}(\theta) = \sum_{c \,\in\, \mathcal{C}_K(s)} \mathrm{BCE}\big(Q_\theta(s,c),\, r\big) \]</div>
+<dl class="vars"><dt>\(\sum_{c \in \mathcal{C}_K(s)}\)</dt><dd>sum over the cases that were actually shown for \(s\), not the newly stored one</dd></dl></div>
+<div class="bad"><strong>Exploration</strong> Always taking the top K is greedy: a case that starts with a low score is never shown again, so its score is never corrected. Fix, as Memento does (optional for the challenge): sample cases from
+<div class="eq">\[ \mu(c \mid s) = \frac{\exp\!\big(Q_\theta(s,c)/\tau\big)}{\sum_{c' \in \mathcal{M}} \exp\!\big(Q_\theta(s,c')/\tau\big)} \]</div>
+<dl class="vars">
+<dt>\(\mu(c\mid s)\)</dt><dd>the probability of showing case \(c\) for question \(s\)</dd>
+<dt>\(\tau\)</dt><dd>temperature: high spreads the picks (explore), low approaches top-K (exploit)</dd>
+<dt>\(c'\)</dt><dd>runs over every case in the bank, so the probabilities add up to 1</dd>
+</dl></div>
+</div>
+<p class="note" style="margin-top:18px">Exercise: in the notebook, print Q(s, c) for every case before and after each Rising Star run. You will see the Q − r push, and that on run 2 the ranking did not matter.</p>
+</div>
+</section>
+
+<section class="band" id="map">
+<div class="wrap">
+<h2>The evaluator is the only source of truth</h2>
+<p>Read the system as stocks and flows. The scarcest resource isn’t compute or DuckDB, which handles 1,470 rows instantly. It is the correct rule reaching the planner, and only the evaluator produces it.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>Lens</th><th>In this agent</th></tr></thead>
+<tbody>
+<tr><td>Parts</td><td>Planner, executor and evaluator LLMs; DuckDB with the CSV in memory; case bank; Q-net</td></tr>
+<tr><td>Outcome</td><td>Correct SQL result for a glossary metric (Rising Star = 30)</td></tr>
+<tr><td>Rules</td><td>K = 2 retrieved cases; reward 0 or 1; one Adam step, lr 0.01; glossary in the evaluator</td></tr>
+<tr><td>Flows</td><td>+1 case per question into the bank; one gradient step per question into the weights</td></tr>
+<tr><td>Stocks</td><td>Case bank (grows forever), Q-net weights</td></tr>
+<tr><td>Delays</td><td>Memory acts on the next question; the Q-net needs many questions before rankings move</td></tr>
+<tr><td>Scarcest</td><td>Correct rule text reaching the planner; produced only by the evaluator</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</section>
+
+<section class="band" id="loops" style="background:var(--alt)">
+<div class="wrap">
+<h2>Two loops help, two can hurt</h2>
+<div class="loops">
+<div><strong>R1</strong> memory, reinforcing. A failure stores the rule in feedback, the next run retrieves it and the plan is right. This is what fixes run 2.</div>
+<div><strong>R2</strong> RL, reinforcing. Reward moves Q, Q improves ranking. Inert while the bank holds ≤ K cases: top-K then returns every case whatever the scores (proved in Lean).</div>
+<div class="bad"><strong>B1</strong> notebook flaw. Q trained on the new case learns case quality, not relevance, and buries the failed case that holds the rule.</div>
+<div class="bad"><strong>R3</strong> lock-in. A wrong reward 1 stores a wrong rule that later runs copy. Evaluator accuracy sets the ceiling.</div>
+</div>
+<p class="note" style="margin-top:18px">Regime: converging, since a learned term stays learned, as long as the evaluator is accurate. Side effect of the growing bank: the notebook re-embeds every case on every question, so embedding calls grow linearly with the bank. Cache each case’s embedding when it is saved.</p>
+</div>
+</section>
+
+<section class="band" id="checks">
+<div class="wrap">
+<h2>Ranking only matters the first time a new term fails</h2>
+<div class="cols">
+<div>
+<h3>Rising Star, run 2, bank already holds Flight Risk and Stagnant Role cases</h3>
+<div class="bars" id="bars-sim"></div>
+<p class="src">Empty bank (the PDF test): run 2 = 0.92 for every retriever. 40-question stream: all four end at 0.95.<br>Simulation, 200 seeds, synthetic 64-d embeddings, the notebook’s QNetwork. Guesses: planner 95% right with a same-term case, 10% without. File memento_sim.py, <span class="nw">2026-12-14</span>.</p>
+</div>
+<div>
+<h3>Evaluator errors cap success</h3>
+<div class="bars" id="bars-err"></div>
+<p class="src">Success on questions 31–40 of a stream, cosine retriever, same simulation.</p>
+</div>
+<div>
+<h3>What the dataset says</h3>
+<div class="bars" id="bars-data"></div>
+<p class="src">IBM HR Attrition CSV linked in the PDF, 1,470 rows, counted <span class="nw">2026-12-14</span>. PerformanceRating takes only 3 (1,244) and 4 (226). Flight Risk = 6, Stagnant Role = 181.</p>
+</div>
+</div>
+<h3 style="margin-top:28px">Lean: scores can’t matter while the bank holds ≤ K cases</h3>
+<div class="code"><button class="btn copy" data-c="lean">Copy</button><pre id="lean">theorem retrieval_ignores_scores {α} {bank sorted : List α} {k : Nat}
+    (hperm : sorted.Perm bank) (hsmall : bank.length ≤ k) :
+    (sorted.take k).Perm bank := by
+  rw [List.take_of_length_le (hperm.length_eq ▸ hsmall)]
+  exact hperm</pre></div>
+<p class="src">Any score order is a permutation of the bank; taking K from a list of length ≤ K returns all of it. Checked with lean, Memento.lean.</p>
+</div>
+</section>
+
+<section class="band" id="experiments" style="background:var(--alt)">
+<div class="wrap">
+<h2>Experiments: memory does the work, a better Q-network adds nothing yet</h2>
+<p>Every run is in the register (<code>experiments/registry.jsonl</code>, one folder per run with config, metrics, per-step series and plots). First I measured the two inputs the simulation used to guess, then tested Q-network and RL variants on simulated streams, then checked the simulation against a real stream.</p>
+
+<div class="cols">
+<div>
+<h3>1 · The planner copies whatever memory shows</h3>
+<div class="bars" id="bars-cal"></div>
+<p class="src">Real planner + executor, 18 questions per condition (6 per term), K = 2, <span class="nw">2026-12-17</span>, US$0.023. "Poisoned" = a same-term case with a wrong rule graded "Correct". 0/18 has a 95% upper bound of 17%.</p>
+</div>
+<div>
+<h3>2 · Our evaluator makes no errors we could find</h3>
+<p class="k">36/36</p>
+<p>Jev named the right glossary term for 30 paraphrases and said "none" for 6 other HR questions. So our evaluator error is about 0 (95% upper bound 8%), and poisoned cases are rare in our pipeline. The course's LLM judge was not measured.</p>
+<p class="src">jev-accuracy, <span class="nw">2026-12-17</span>, US$0.0003.</p>
+</div>
+<div>
+<h3>3 · The real stream matches the simulation</h3>
+<div class="bars" id="bars-real"></div>
+<p class="src">Same 30 questions in both modes, real agent, <span class="nw">2026-12-17</span>, 182 calls, US$0.019. The simulation predicted 0.90 and 0.33. Memento's 5 failures: 3 first-time terms and 2 Stagnant Role answers (43, 242). Cause of those 2 not checked.</p>
+</div>
+</div>
+
+<h3 style="margin-top:32px">4 · Q-network variants on 60-question streams, evaluator error 30%</h3>
+<p>Each variant scores the same bank and gets the same questions (common random numbers). The planner is the measured one from step 1. Questions and cases are real MiniLM embeddings. A 30% error rate stores poisoned cases, so a learned ranking has something to beat cosine on.</p>
+<div class="bars" id="bars-var"></div>
+<p class="src">Success on questions 41–60, mean over 40 seeds (95% CI ±0.02 for most rows). With no evaluator error, cosine already gets 0.988 against the oracle's 1.000. bench-q-variants, <span class="nw">2026-12-17</span>.</p>
+<figure class="shot"><img src="exp/learning_curves.png" alt="Learning curves: oracle, cosine, mlp-memento and loop-replay overlap near the top; replay, exploration, loop-only and the course's notebook credit sit lower."></figure>
+
+<div class="cols" style="margin-top:28px">
+<div>
+<h3>What the variants show</h3>
+<p><strong>Looped transformer (99,649 parameters; one block run 4 times, sees every case at once):</strong> 0.961, the same as cosine (0.958). Run once instead of 4 times it scores 0.955, so the looping adds nothing. It takes 67 ms per question to train, against 1.7 ms for the MLP.</p>
+<p><strong>Learned score alone, without cosine:</strong> 0.41. With 60 questions, no network can replace the similarity it is given for free.</p>
+<p><strong>Replay (4 extra batches per question) and exploration</strong> make it worse: 0.876 and 0.770. More training makes Q large enough to override cosine. Q is learned from K = 2 cases sharing one reward, so it is noise.</p>
+<p><strong>The course's training rule</strong> scores 0.30, and the real stream gave 0.30 too.</p>
+</div>
+<div>
+<h3>Why no Q-network can learn this here</h3>
+<p>A poisoned case and an informative failure contain the same question and the same wrong plan. Only the stored grade and feedback differ, and the Q-network's input, question + plan, never sees them. How well the learned score separates useful from poisoned cases (AUC) is 0.42–0.51, which is chance.</p>
+<p><strong>Adding the feedback to the case text helps cosine itself:</strong> it halves how often a poisoned case is shown (0.187 → 0.092) and raises the AUC to about 0.63. Success goes 0.958 → 0.972, within the noise.</p>
+<p class="src">bench-case-text, 40 seeds, <span class="nw">2026-12-17</span>. The planner reads that text either way; this changes only the embedding.</p>
+</div>
+</div>
+
+<h3 style="margin-top:28px">Do we need to refine the RL?</h3>
+<ol class="steps">
+<li><h3>Keep: Memento credit, cosine + Q</h3><p>Train Q on the cases that were shown, and add Q to cosine. It equals cosine at worst. The course's rule (train on the new case) loses 2 of 3 answers, in simulation and for real.</p></li>
+<li><h3>Skip: looped transformer, replay, exploration</h3><p>None beats cosine, and replay and exploration lose 8–19 points. The limit is the data (60 questions, one 0/1 reward shared by 2 cases), not the size of the network.</p></li>
+<li class="key"><h3>Cheap change: embed the feedback with each case</h3><p>One line in <code>learn</code> (embed question + plan + feedback). It halves poisoned-case exposure for every retriever. It only matters if the evaluator can be wrong.</p></li>
+<li><h3>Where the remaining errors are</h3><p>The first question about each term always fails: the planner had 0/18 without memory. 2 real answers went wrong with the rule shown. Neither is a ranking problem. Revisit the RL when the bank has many look-alike terms, or when the evaluator is an LLM judge.</p></li>
+</ol>
+
+<h3 style="margin-top:28px">Experiment register</h3>
+<div class="scroll">
+<table class="stack" id="reg">
+<thead><tr><th>Date</th><th>Run</th><th>Kind</th><th>Question</th><th>Result</th></tr></thead>
+<tbody></tbody>
+</table>
+</div>
+<p class="src">Kind: real = LLM calls, sim = simulated planner, unit = one-off check. Folders in experiments/runs/; table generated in experiments/README.md.</p>
+</div>
+</section>
+
+<section class="band" id="plan">
+<div class="wrap">
+<h2>Build plan for the two hours</h2>
+<ol class="steps">
+<li><h3>Load the CSV into DuckDB</h3><p>One table, so skip the FAISS schema retriever and put the schema in the executor’s prompt.</p>
+<div class="code"><button class="btn copy" data-c="c1">Copy</button><pre id="c1">import duckdb
+con = duckdb.connect(":memory:")
+con.execute("CREATE TABLE employees AS SELECT * FROM read_csv_auto('data/hr_attrition.csv')")
+SCHEMA = con.execute("DESCRIBE employees").df()[["column_name", "column_type"]].to_string(index=False)</pre></div></li>
+
+<li><h3>Write the glossary once, as SQL</h3><p>The same three filters ground the evaluator and give the right answer.</p>
+<div class="code"><button class="btn copy" data-c="c2">Copy</button><pre id="c2">GLOSSARY = {
+    "Flight Risk":   "PerformanceRating = 4 AND MonthlyIncome &lt; 5000 AND TrainingTimesLastYear = 0",
+    "Rising Star":   "YearsAtCompany &lt;= 2 AND PerformanceRating = 4 AND Attrition = 'No'",
+    "Stagnant Role": "YearsInCurrentRole &gt; 5 AND YearsSinceLastPromotion &gt; 5",
+}
+def truth(term):
+    return con.execute(f"SELECT COUNT(*) FROM employees WHERE {GLOSSARY[term]}").fetchall()</pre></div></li>
+
+<li class="key"><h3>Make the reward exact (the one change that matters)</h3><p>The LLM only names the glossary term. The reward compares the result of the executor’s last SQL with the canonical one. That removes R3. The feedback still quotes the rule, so R1 keeps working.</p>
+<div class="code"><button class="btn copy" data-c="c3">Copy</button><pre id="c3">def last_sql(messages):
+    calls = [tc["args"]["query"] for m in messages
+             for tc in getattr(m, "tool_calls", []) if tc["name"] == "execute_sql"]
+    return calls[-1] if calls else None
+
+def evaluate(term, sql):
+    # ponytail: count questions only; compare full result sets for list questions
+    try:
+        ok = sql is not None and con.execute(sql).fetchall() == truth(term)
+    except Exception:
+        ok = False
+    feedback = f'{term} = {GLOSSARY[term]}'
+    return (1.0 if ok else 0.0), feedback</pre></div></li>
+
+<li><h3>Credit the cases that were retrieved</h3><p>Train Q on (question, retrieved case) pairs and rank by cosine + Q. This removes B1, and in the simulation it costs nothing. Cache case embeddings at save time.</p>
+<div class="code"><button class="btn copy" data-c="c4">Copy</button><pre id="c4">def score(self, s, case):
+    return torch.cosine_similarity(s, case["emb"], dim=0) + self.q_net(s, case["emb"])
+
+def train(self, s, retrieved, reward):
+    if not retrieved: return
+    C = torch.stack([c["emb"] for c in retrieved])
+    self.q_net.train(); self.optimizer.zero_grad()
+    q = self.q_net(s.expand_as(C), C).squeeze(-1)
+    self.criterion(q, torch.full((len(C),), reward)).backward()
+    self.optimizer.step()</pre></div></li>
+
+<li><h3>Test as the PDF says, then the hard case</h3><p>Ask “¿Cuántos empleados son estrellas en ascenso?” twice on an empty bank: expect a wrong first answer (often 47, from dropping Attrition = 'No') and 30 on run 2. Then reset, ask a Flight Risk and a Stagnant Role question first, and repeat. That is where the notebook’s Q fails.</p></li>
+</ol>
+</div>
+</section>
+
+<section class="band dec" id="decide">
+<div class="wrap">
+<h2>One decision is yours</h2>
+<div class="cols">
+<div><p>The PDF says the glossary grounds both the planner and the evaluator. If it also goes into the planner’s prompt, run 1 is probably already right and the two-run test shows nothing. Recommendation: keep the notebook’s design, with the glossary in the evaluator only, so the planner learns it through memory.</p></div>
+<div><p>Measured since: the planner’s odds and Jev’s accuracy, and a real 30-question stream (see Experiments). Still not measured: the best K. Notebook in the course repo: modulo5-bbva/memento.ipynb.</p>
+<p class="k">30</p><p>employees are Rising Stars. That’s the number to hit.</p></div>
+</div>
+</div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+try{renderMathInElement(document.body,{delimiters:[{left:"\\[",right:"\\]",display:true},{left:"\\(",right:"\\)",display:false}],throwOnError:false})}catch(e){}
+</script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const K = 2, RS = "Rising Star";
+const RULE = "YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No'";
+const GUESS = "YearsAtCompany <= 2 AND PerformanceRating = 4 (guessed, misses Attrition = 'No')";
+const WARM = [
+  {term:"Flight Risk", q:"¿Cuántos empleados están en riesgo de fuga?", r:0},
+  {term:"Flight Risk", q:"Riesgo de fuga por departamento", r:1},
+  {term:"Stagnant Role", q:"¿Cuántos empleados tienen rol estancado?", r:0},
+  {term:"Stagnant Role", q:"Rol estancado por área", r:1},
+];
+let start = "empty", pol = "cos", bank = [], runs = 0, last = null;
+
+function score(c) {
+  const same = c.term === RS, cos = same ? 0.91 : 0.62;
+  if (pol === "cos") return cos;
+  if (pol === "nb") return c.r ? 0.9 : 0.12;
+  return cos + (same ? 0.5 : 0.06);
+}
+function ranked() { return bank.map((c, i) => ({c, i, s: score(c)})).sort((a, b) => b.s - a.s); }
+
+function drawCases(picked) {
+  const rk = ranked(), max = Math.max(1.5, ...rk.map(x => x.s));
+  $("cases").innerHTML = rk.length ? rk.map(x => `<li class="${picked && picked.includes(x.i) ? 'pick' : ''}">
+    <span><b>${esc(x.c.term)}</b> <span class="tag r${x.c.r}">reward ${x.c.r}</span><br>${esc(x.c.q)}</span>
+    <span>${x.s.toFixed(2)}</span><span class="bar"><i style="width:${(x.s / max * 100).toFixed(0)}%"></i></span></li>`).join("")
+    : `<li><span class="note">Case bank is empty.</span></li>`;
+}
+
+const PATH = ["n-q", "n-ret", "n-pl", "n-ex", "n-ans", "n-ev", "n-bank", "n-qn"];
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let timer = null;
+function light() {
+  clearInterval(timer);
+  PATH.forEach(id => $(id).classList.remove("on"));
+  if (still.matches) { PATH.forEach(id => $(id).classList.add("on")); return; }
+  let i = 0;
+  timer = setInterval(() => { if (i < PATH.length) $(PATH[i++]).classList.add("on"); else clearInterval(timer); }, 220);
+}
+
+function run() {
+  runs++;
+  const rk = ranked(), top = rk.slice(0, K), hit = top.some(x => x.c.term === RS);
+  const small = bank.length > 0 && bank.length <= K;
+  const res = hit ? 30 : 47, r = hit ? 1 : 0;
+  const why = !bank.length ? "No past cases, so the planner guesses the rule."
+    : small ? `Bank holds ${bank.length} ≤ K = ${K}: every case is retrieved, scores don’t matter.`
+    : hit ? "A Rising Star case reached the planner, so it copied the rule from its feedback."
+    : pol === "nb" ? "Notebook Q ranks past successes of other terms first and buries the failed Rising Star case that holds the rule."
+    : "No Rising Star case in the top K yet.";
+  last = top.map(x => x.i);
+  drawCases(last);
+  bank.push({term: RS, q: "¿Cuántos empleados son estrellas en ascenso?", r});
+  $("out").innerHTML = `<div class="lbl">Run ${runs}</div>
+    <div class="big ${hit ? 'ok' : 'bad'}">${res}</div>
+    <p class="note">Plan filter: <code>${esc(hit ? RULE : GUESS)}</code></p>
+    <p class="note">Reward ${r}. ${esc(why)} Stored as a new case.</p>`;
+  light();
+}
+function reset() {
+  bank = start === "warm" ? WARM.map(c => ({...c})) : [];
+  runs = 0; last = null;
+  $("out").innerHTML = `<p class="note">Press “Ask the question”. The right answer on the real CSV is 30.</p>`;
+  drawCases(null);
+  clearInterval(timer); PATH.forEach(id => $(id).classList.remove("on"));
+}
+function seg(ids, set) {
+  ids.forEach(id => $(id).addEventListener("click", () => {
+    ids.forEach(j => $(j).setAttribute("aria-pressed", String(j === id)));
+    set(id);
+  }));
+}
+seg(["b-empty", "b-warm"], id => { start = id === "b-warm" ? "warm" : "empty"; reset(); });
+seg(["p-cos", "p-nb", "p-mem"], id => { pol = {"p-cos": "cos", "p-nb": "nb", "p-mem": "mem"}[id]; reset(); });
+$("run").addEventListener("click", run);
+$("reset").addEventListener("click", reset);
+reset();
+
+const bars = (id, rows, fmt, max) => $(id).innerHTML = rows.map(([l, v, hl]) =>
+  `<div><span>${esc(l)}</span><span class="t"><i class="${hl ? 'hl' : ''}" style="width:${(v / max * 100).toFixed(1)}%"></i></span><b>${fmt(v)}</b></div>`).join("");
+const pct = v => v.toFixed(2);
+bars("bars-sim", [["Cosine", .95], ["Notebook Q", .24, 1], ["Memento Q", .47], ["Cosine + Memento Q", .95]], pct, 1);
+bars("bars-err", [["0% errors", .95], ["10%", .87], ["20%", .81], ["30%", .74, 1]], pct, 1);
+bars("bars-cal", [["No cases", 0], ["Other terms only", 0], ["Right rule shown", 1, 1], ["Poisoned only", 0], ["Right + poisoned", .944]], pct, 1);
+bars("bars-real", [["Memento credit", 25 / 30, 1], ["Course rule", 9 / 30]], pct, 1);
+bars("bars-var", [["Oracle", 1], ["Cosine", .958], ["Cosine + MLP Q", .956], ["Cosine + looped tf", .961, 1], ["Looped tf, 1 pass", .955], ["MLP + replay", .876], ["MLP + exploration", .770], ["Looped tf alone", .412], ["Course rule", .302]], pct, 1);
+const REG = [
+ ["2026-12-14", "toy-sim-policies", "sim", "Which retrieval rule lets run 2 succeed?", "Warm bank run 2: cosine 0.95, course Q 0.24, cosine + Memento Q 0.95"],
+ ["2026-12-14", "one-adam-step", "unit", "How far does one Adam step move Q?", "Trained pair 0.50 → 0.08; unrelated pairs move < 0.02"],
+ ["2026-12-15", "notebook-pdf-and-warm-bank", "real", "PDF test and warm bank", "144 → 30; warm bank step 6: course 67, Memento 30"],
+ ["2026-12-17", "planner-calibration", "real", "Planner success by what memory shows", "Right rule 18/18, none 0/18, poisoned 0/18, mixed 17/18"],
+ ["2026-12-17", "jev-accuracy", "real", "Does Jev name the right term?", "36/36"],
+ ["2026-12-17", "bench-lr-sweep", "sim", "Adam learning rate per model", "MLP 0.88–0.92, looped tf 0.96–0.97; kept 0.01 and 0.001"],
+ ["2026-12-17", "bench-q-variants", "sim", "Looped tf, replay, exploration vs cosine", "e = 0.3: cosine 0.958, looped tf 0.961, replay 0.876, course 0.302"],
+ ["2026-12-17", "bench-case-text", "sim", "Embed feedback with each case?", "Poisoned shown 0.187 → 0.092; success 0.958 → 0.972"],
+ ["2026-12-17", "real-stream-30", "real", "Does the real agent match the bench?", "Memento 25/30, course 9/30"],
+];
+$("reg").tBodies[0].innerHTML = REG.map(r => "<tr>" + r.map((c, i) => `<td${i < 2 ? ' class="nw"' : ""}>${esc(c)}</td>`).join("") + "</tr>").join("");
+bars("bars-data", [["Rising Star (right)", 30, 1], ["Without Attrition = 'No'", 47], ["PerformanceRating = 4 only", 226]], v => String(v), 226);
+
+document.querySelectorAll(".copy").forEach(b => b.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($(b.dataset.c).textContent); b.textContent = "Copied"; }
+  catch { b.textContent = "Select and copy"; }
+  setTimeout(() => b.textContent = "Copy", 1600);
+}));
+}
+</script>
+</body>
+</html>

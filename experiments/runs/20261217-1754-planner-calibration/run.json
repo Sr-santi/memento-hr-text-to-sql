@@ -1,0 +1,49 @@
+{
+ "id": "20261217-1754-planner-calibration",
+ "date": "2026-12-17 17:54",
+ "name": "planner-calibration",
+ "kind": "real",
+ "question": "How often does the real planner get it right for each memory condition?",
+ "config": {
+  "chat_model": "google/gemini-3.1-flash-lite",
+  "K": 2,
+  "questions_per_condition": 18,
+  "temperature": 0,
+  "conditions": "(K = 2 cases shown, as in the notebook):\n  none    no cases (empty bank)\n  other   2 successful cases of OTHER terms\n  right   1 failed same-term case whose feedback quotes the rule + 1 other-term case\n  poison  1 same-term case wrongly graded \"Correct\" (wrong rule, as an LLM judge error) + 1 other-term case\n  mixed   the right case + the poisoned case"
+ },
+ "metrics": {
+  "p_none": 0.0,
+  "p_other": 0.0,
+  "p_right": 1.0,
+  "p_poison": 0.0,
+  "p_mixed": 0.944,
+  "calls": 182,
+  "usd": 0.02329,
+  "by_term": {
+   "Flight Risk": {
+    "mixed": 1.0,
+    "none": 0.0,
+    "other": 0.0,
+    "poison": 0.0,
+    "right": 1.0
+   },
+   "Rising Star": {
+    "mixed": 0.83,
+    "none": 0.0,
+    "other": 0.0,
+    "poison": 0.0,
+    "right": 1.0
+   },
+   "Stagnant Role": {
+    "mixed": 1.0,
+    "none": 0.0,
+    "other": 0.0,
+    "poison": 0.0,
+    "right": 1.0
+   }
+  }
+ },
+ "notes": "Measured success rates; bench.py uses them as the simulated planner's probabilities.",
+ "git": "uncommitted",
+ "python": "3.12.3"
+}

@@ -1,0 +1,105 @@
+{
+ "id": "20261217-1801-bench-q-variants",
+ "date": "2026-12-17 18:01",
+ "name": "bench-q-variants",
+ "kind": "sim",
+ "question": "Does a looped-transformer Q-network, replay or exploration beat cosine retrieval?",
+ "config": {
+  "steps": 60,
+  "seeds": 40,
+  "K": 2,
+  "e": [
+   0.0,
+   0.1,
+   0.3
+  ],
+  "variants": {
+   "oracle": {
+    "model": null,
+    "score": "oracle"
+   },
+   "cosine": {
+    "model": null,
+    "score": "cos"
+   },
+   "mlp-notebook": {
+    "model": "mlp",
+    "score": "q",
+    "credit": "new",
+    "replay": 0
+   },
+   "mlp-memento": {
+    "model": "mlp",
+    "score": "cos+q",
+    "credit": "shown",
+    "replay": 0
+   },
+   "mlp-replay": {
+    "model": "mlp",
+    "score": "cos+q",
+    "credit": "shown",
+    "replay": 4
+   },
+   "mlp-replay-explore": {
+    "model": "mlp",
+    "score": "cos+q",
+    "credit": "shown",
+    "replay": 4,
+    "tau": 0.1
+   },
+   "loop-replay": {
+    "model": "loop",
+    "score": "cos+q",
+    "credit": "shown",
+    "replay": 4
+   },
+   "loop-only-replay": {
+    "model": "loop",
+    "score": "q",
+    "credit": "shown",
+    "replay": 4
+   }
+  },
+  "lr": {
+   "mlp": 0.01,
+   "loop": 0.001
+  },
+  "loop": "d=64, 4 heads, 4 loops",
+  "planner": {
+   "p_right": 1.0,
+   "p_mixed": 0.94,
+   "else": 0.0
+  },
+  "embedder": "paraphrase-multilingual-MiniLM-L12-v2"
+ },
+ "metrics": {
+  "late[e=0.0] cosine": "0.988 ± 0.007",
+  "late[e=0.0] loop-only-replay": "0.716 ± 0.055",
+  "late[e=0.0] loop-replay": "0.984 ± 0.008",
+  "late[e=0.0] mlp-memento": "0.986 ± 0.007",
+  "late[e=0.0] mlp-notebook": "0.332 ± 0.034",
+  "late[e=0.0] mlp-replay": "0.982 ± 0.010",
+  "late[e=0.0] mlp-replay-explore": "0.926 ± 0.020",
+  "late[e=0.0] oracle": "1.000 ± 0.000",
+  "late[e=0.1] cosine": "0.985 ± 0.008",
+  "late[e=0.1] loop-only-replay": "0.570 ± 0.069",
+  "late[e=0.1] loop-replay": "0.976 ± 0.011",
+  "late[e=0.1] mlp-memento": "0.988 ± 0.007",
+  "late[e=0.1] mlp-notebook": "0.328 ± 0.033",
+  "late[e=0.1] mlp-replay": "0.955 ± 0.017",
+  "late[e=0.1] mlp-replay-explore": "0.879 ± 0.028",
+  "late[e=0.1] oracle": "1.000 ± 0.000",
+  "late[e=0.3] cosine": "0.958 ± 0.016",
+  "late[e=0.3] loop-only-replay": "0.412 ± 0.070",
+  "late[e=0.3] loop-replay": "0.961 ± 0.021",
+  "late[e=0.3] loop-replay-1pass": "0.955 ± 0.021",
+  "late[e=0.3] mlp-memento": "0.956 ± 0.017",
+  "late[e=0.3] mlp-notebook": "0.302 ± 0.036",
+  "late[e=0.3] mlp-replay": "0.876 ± 0.035",
+  "late[e=0.3] mlp-replay-explore": "0.770 ± 0.028",
+  "late[e=0.3] oracle": "1.000 ± 0.000"
+ },
+ "notes": "Mean ± 95% CI over seeds. Full table in table.txt; per-step records in series.csv.",
+ "git": "uncommitted",
+ "python": "3.12.3"
+}

@@ -1,0 +1,26 @@
+seeds=200 K=2 (guesses: p_follow=0.95, p_guess=0.1)
+
+1) PDF test: empty bank, 'rising_star' twice  -> success run1, run2
+   A: run1=0.12 run2=0.92
+   B: run1=0.12 run2=0.92
+   C: run1=0.12 run2=0.92
+   D: run1=0.12 run2=0.92
+
+2) Warm bank (FR,FR,SR,SR) then rising_star twice -> success run2
+   A: run1=0.09 run2=0.95
+   B: run1=0.09 run2=0.24
+   C: run1=0.09 run2=0.47
+   D: run1=0.09 run2=0.95
+
+3) Stream of 40 random questions -> success, episodes 1-10 vs 31-40
+   A: early=0.87 late=0.95
+   B: early=0.87 late=0.95
+   C: early=0.87 late=0.95
+   D: early=0.87 late=0.95
+
+4) Evaluator error rate vs late success (policy A)
+   err=0.0: late=0.95
+   err=0.1: late=0.87
+   err=0.2: late=0.81
+   err=0.3: late=0.74
+uv run --quiet python docs/memento_sim.py 200  9.77s user 2.63s system 99% cpu 12.436 total

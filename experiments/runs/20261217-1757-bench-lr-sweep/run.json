@@ -1,0 +1,51 @@
+{
+ "id": "20261217-1757-bench-lr-sweep",
+ "date": "2026-12-17 17:57",
+ "name": "bench-lr-sweep",
+ "kind": "sim",
+ "question": "Which Adam learning rate for each Q-network (e = 0.3)?",
+ "config": {
+  "steps": 60,
+  "seeds": 20,
+  "e": 0.3,
+  "K": 2,
+  "replay": 4,
+  "grid": [
+   [
+    "mlp-replay",
+    0.001
+   ],
+   [
+    "mlp-replay",
+    0.003
+   ],
+   [
+    "mlp-replay",
+    0.01
+   ],
+   [
+    "loop-replay",
+    0.0003
+   ],
+   [
+    "loop-replay",
+    0.001
+   ],
+   [
+    "loop-replay",
+    0.003
+   ]
+  ]
+ },
+ "metrics": {
+  "loop-replay@0.0003": "late 0.965, auc 0.504",
+  "loop-replay@0.001": "late 0.970, auc 0.475",
+  "loop-replay@0.003": "late 0.960, auc 0.416",
+  "mlp-replay@0.001": "late 0.885, auc 0.533",
+  "mlp-replay@0.003": "late 0.915, auc 0.456",
+  "mlp-replay@0.01": "late 0.880, auc 0.479"
+ },
+ "notes": "Pick per model the lr with the best late success; ties go to the course's 0.01 for the MLP.",
+ "git": "uncommitted",
+ "python": "3.12.3"
+}

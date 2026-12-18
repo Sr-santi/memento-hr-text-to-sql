@@ -1,0 +1,58 @@
+{
+ "id": "20261217-1804-bench-case-text",
+ "date": "2026-12-17 18:04",
+ "name": "bench-case-text",
+ "kind": "sim",
+ "question": "Does embedding the evaluator's feedback in each case stop poisoned cases?",
+ "config": {
+  "steps": 60,
+  "seeds": 40,
+  "K": 2,
+  "e": [
+   0.1,
+   0.3
+  ],
+  "variants": [
+   "cosine",
+   "mlp-memento",
+   "loop-replay"
+  ],
+  "lr": {
+   "mlp": 0.01,
+   "loop": 0.001
+  },
+  "case_text": {
+   "plan": "Task + Plan (notebook)",
+   "plan+feedback": "Task + Plan + Feedback"
+  }
+ },
+ "metrics": {
+  "late[e=0.1] plan cosine": "0.985 ± 0.008",
+  "late[e=0.1] plan loop-replay": "0.975 ± 0.014",
+  "late[e=0.1] plan mlp-memento": "0.988 ± 0.007",
+  "late[e=0.1] plan+feedback cosine": "0.999 ± 0.002",
+  "late[e=0.1] plan+feedback loop-replay": "0.981 ± 0.012",
+  "late[e=0.1] plan+feedback mlp-memento": "0.980 ± 0.014",
+  "late[e=0.3] plan cosine": "0.958 ± 0.016",
+  "late[e=0.3] plan loop-replay": "0.964 ± 0.021",
+  "late[e=0.3] plan mlp-memento": "0.956 ± 0.017",
+  "late[e=0.3] plan+feedback cosine": "0.972 ± 0.026",
+  "late[e=0.3] plan+feedback loop-replay": "0.955 ± 0.018",
+  "late[e=0.3] plan+feedback mlp-memento": "0.959 ± 0.026",
+  "poison_shown[e=0.1] plan cosine": 0.061,
+  "poison_shown[e=0.1] plan loop-replay": 0.037,
+  "poison_shown[e=0.1] plan mlp-memento": 0.053,
+  "poison_shown[e=0.1] plan+feedback cosine": 0.03,
+  "poison_shown[e=0.1] plan+feedback loop-replay": 0.018,
+  "poison_shown[e=0.1] plan+feedback mlp-memento": 0.026,
+  "poison_shown[e=0.3] plan cosine": 0.187,
+  "poison_shown[e=0.3] plan loop-replay": 0.124,
+  "poison_shown[e=0.3] plan mlp-memento": 0.183,
+  "poison_shown[e=0.3] plan+feedback cosine": 0.092,
+  "poison_shown[e=0.3] plan+feedback loop-replay": 0.061,
+  "poison_shown[e=0.3] plan+feedback mlp-memento": 0.088
+ },
+ "notes": "Mean ± 95% CI over seeds.",
+ "git": "uncommitted",
+ "python": "3.12.3"
+}

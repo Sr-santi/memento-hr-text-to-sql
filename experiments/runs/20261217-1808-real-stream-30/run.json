@@ -1,0 +1,25 @@
+{
+ "id": "20261217-1808-real-stream-30",
+ "date": "2026-12-17 18:08",
+ "name": "real-stream-30",
+ "kind": "real",
+ "question": "Does the real agent match the bench? Same 30-question stream, notebook vs memento credit",
+ "config": {
+  "N": 30,
+  "seed": 0,
+  "chat_model": "google/gemini-3.1-flash-lite",
+  "evaluator": "Jev + glossary SQL (exact)",
+  "K": 2,
+  "lr": 0.01
+ },
+ "metrics": {
+  "success memento": 0.833,
+  "success notebook": 0.3,
+  "calls": 182,
+  "usd": 0.01919,
+  "seconds": 244.9
+ },
+ "notes": "Bench prediction at e = 0: memento ≈ 0.90 (3 first-time terms fail), notebook ≈ 0.33.",
+ "git": "uncommitted",
+ "python": "3.12.3"
+}

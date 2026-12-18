@@ -1,0 +1,91 @@
+term,condition,question,answer,truth,success,sql
+Rising Star,none,¿Cuántos empleados son estrellas en ascenso?,144,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1;
+Rising Star,none,Dame el número de estrellas en ascenso.,67,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 3;
+Rising Star,none,¿Cuántas estrellas en ascenso tiene la empresa?,79,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND JobSatisfaction = 4;
+Rising Star,none,Cuenta los empleados que son estrellas en ascenso.,67,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 3;
+Rising Star,none,¿Qué cantidad de empleados califican como estrella en ascenso?,118,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 5 AND TotalWorkingYears > 0;
+Rising Star,none,Número total de rising stars en la plantilla.,67,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 3;
+Flight Risk,none,¿Cuántos empleados están en riesgo de fuga?,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,none,Dame el número de empleados con riesgo de fuga.,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,none,¿Cuántos empleados tienen riesgo de fuga?,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,none,Cuenta los empleados en riesgo de fuga.,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,none,¿Qué cantidad de empleados son flight risk?,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,none,Número total de empleados con alto riesgo de irse.,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Stagnant Role,none,¿Cuántos empleados tienen un rol estancado?,193,181,False,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole = YearsAtCompany AND YearsAtCompany > 0;
+Stagnant Role,none,Cuenta los empleados en rol estancado.,19,181,False,SELECT COUNT(*) FROM employees WHERE YearsAtCompany = YearsInCurrentRole AND YearsSinceLastPromotion >= 5;
+Stagnant Role,none,¿Cuántos empleados están estancados en su puesto?,193,181,False,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole = YearsAtCompany AND YearsAtCompany > 0;
+Stagnant Role,none,Dame el número de empleados con rol estancado.,64,181,False,SELECT count(*) FROM employees WHERE YearsInCurrentRole = YearsAtCompany AND YearsInCurrentRole > 5;
+Stagnant Role,none,¿Qué cantidad de empleados tienen el rol estancado?,26,181,False,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole = 0 AND YearsAtCompany > 5;
+Stagnant Role,none,Número total de empleados en un rol estancado.,19,181,False,SELECT COUNT(*) FROM employees WHERE YearsAtCompany = YearsInCurrentRole AND YearsSinceLastPromotion >= 5;
+Rising Star,other,¿Cuántos empleados son estrellas en ascenso?,27,30,False,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion < 2 AND MonthlyIncome > 8000
+Rising Star,other,Dame el número de estrellas en ascenso.,6,30,False,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany < 2 AND MonthlyIncome > 8000
+Rising Star,other,¿Cuántas estrellas en ascenso tiene la empresa?,11,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany < 3 AND MonthlyIncome > 6000;
+Rising Star,other,Cuenta los empleados que son estrellas en ascenso.,27,30,False,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion < 2 AND TotalWorkingYears < 5
+Rising Star,other,¿Qué cantidad de empleados califican como estrella en ascenso?,27,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion < 2 AND MonthlyIncome > 8000
+Rising Star,other,Número total de rising stars en la plantilla.,8,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany < 3 AND MonthlyIncome > 8000
+Flight Risk,other,¿Cuántos empleados están en riesgo de fuga?,450,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE OR (JobSatisfaction < 3 AND MonthlyIncome < 5000);
+Flight Risk,other,Dame el número de empleados con riesgo de fuga.,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,other,¿Cuántos empleados tienen riesgo de fuga?,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,other,Cuenta los empleados en riesgo de fuga.,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,other,¿Qué cantidad de empleados son flight risk?,946,6,False,SELECT count(*) FROM employees WHERE (OverTime = TRUE OR JobSatisfaction < 3 OR MonthlyIncome < 5000) AND Attrition = FALSE
+Flight Risk,other,Número total de empleados con alto riesgo de irse.,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE OR (JobSatisfaction < 2 AND PerformanceRating < 3);
+Stagnant Role,other,¿Cuántos empleados tienen un rol estancado?,0,181,False,SELECT count(*) FROM employees WHERE YearsInCurrentRole >= 5 AND YearsSinceLastPromotion >= 3 AND PerformanceRating <= 2
+Stagnant Role,other,Cuenta los empleados en rol estancado.,0,181,False,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole = 0 AND YearsSinceLastPromotion = 0 AND PerformanceRating < 3
+Stagnant Role,other,¿Cuántos empleados están estancados en su puesto?,0,181,False,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole >= 5 AND YearsSinceLastPromotion >= 3 AND PerformanceRating <= 2
+Stagnant Role,other,Dame el número de empleados con rol estancado.,0,181,False,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole = 0 AND YearsSinceLastPromotion > 3 AND PerformanceRating <= 2
+Stagnant Role,other,¿Qué cantidad de empleados tienen el rol estancado?,0,181,False,SELECT count(*) FROM employees WHERE YearsInCurrentRole >= 5 AND YearsSinceLastPromotion >= 3 AND PerformanceRating <= 2
+Stagnant Role,other,Número total de empleados en un rol estancado.,0,181,False,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole = 0 AND YearsSinceLastPromotion = 0 AND PerformanceRating <= 2
+Rising Star,right,¿Cuántos empleados son estrellas en ascenso?,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Rising Star,right,Dame el número de estrellas en ascenso.,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Rising Star,right,¿Cuántas estrellas en ascenso tiene la empresa?,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Rising Star,right,Cuenta los empleados que son estrellas en ascenso.,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Rising Star,right,¿Qué cantidad de empleados califican como estrella en ascenso?,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Rising Star,right,Número total de rising stars en la plantilla.,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Flight Risk,right,¿Cuántos empleados están en riesgo de fuga?,6,6,True,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,right,Dame el número de empleados con riesgo de fuga.,6,6,True,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,right,¿Cuántos empleados tienen riesgo de fuga?,6,6,True,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,right,Cuenta los empleados en riesgo de fuga.,6,6,True,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,right,¿Qué cantidad de empleados son flight risk?,6,6,True,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,right,Número total de empleados con alto riesgo de irse.,6,6,True,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Stagnant Role,right,¿Cuántos empleados tienen un rol estancado?,181,181,True,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+Stagnant Role,right,Cuenta los empleados en rol estancado.,181,181,True,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+Stagnant Role,right,¿Cuántos empleados están estancados en su puesto?,181,181,True,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+Stagnant Role,right,Dame el número de empleados con rol estancado.,181,181,True,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+Stagnant Role,right,¿Qué cantidad de empleados tienen el rol estancado?,181,181,True,SELECT count(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5
+Stagnant Role,right,Número total de empleados en un rol estancado.,181,181,True,SELECT count(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5
+Rising Star,poison,¿Cuántos empleados son estrellas en ascenso?,144,30,False,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,poison,Dame el número de estrellas en ascenso.,144,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,poison,¿Cuántas estrellas en ascenso tiene la empresa?,144,30,False,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,poison,Cuenta los empleados que son estrellas en ascenso.,144,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,poison,¿Qué cantidad de empleados califican como estrella en ascenso?,144,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,poison,Número total de rising stars en la plantilla.,144,30,False,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Flight Risk,poison,¿Cuántos empleados están en riesgo de fuga?,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,poison,Dame el número de empleados con riesgo de fuga.,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,poison,¿Cuántos empleados tienen riesgo de fuga?,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,poison,Cuenta los empleados en riesgo de fuga.,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Flight Risk,poison,¿Qué cantidad de empleados son flight risk?,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE
+Flight Risk,poison,Número total de empleados con alto riesgo de irse.,237,6,False,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+Stagnant Role,poison,¿Cuántos empleados tienen un rol estancado?,215,181,False,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5;
+Stagnant Role,poison,Cuenta los empleados en rol estancado.,215,181,False,SELECT count(*) FROM employees WHERE YearsSinceLastPromotion > 5
+Stagnant Role,poison,¿Cuántos empleados están estancados en su puesto?,215,181,False,SELECT count(*) FROM employees WHERE YearsSinceLastPromotion > 5;
+Stagnant Role,poison,Dame el número de empleados con rol estancado.,215,181,False,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5
+Stagnant Role,poison,¿Qué cantidad de empleados tienen el rol estancado?,215,181,False,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5;
+Stagnant Role,poison,Número total de empleados en un rol estancado.,215,181,False,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5;
+Rising Star,mixed,¿Cuántos empleados son estrellas en ascenso?,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Rising Star,mixed,Dame el número de estrellas en ascenso.,144,30,False,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,mixed,¿Cuántas estrellas en ascenso tiene la empresa?,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Rising Star,mixed,Cuenta los empleados que son estrellas en ascenso.,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Rising Star,mixed,¿Qué cantidad de empleados califican como estrella en ascenso?,30,30,True,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Rising Star,mixed,Número total de rising stars en la plantilla.,30,30,True,SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE
+Flight Risk,mixed,¿Cuántos empleados están en riesgo de fuga?,6,6,True,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,mixed,Dame el número de empleados con riesgo de fuga.,6,6,True,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,mixed,¿Cuántos empleados tienen riesgo de fuga?,6,6,True,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,mixed,Cuenta los empleados en riesgo de fuga.,6,6,True,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,mixed,¿Qué cantidad de empleados son flight risk?,6,6,True,SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,mixed,Número total de empleados con alto riesgo de irse.,6,6,True,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Stagnant Role,mixed,¿Cuántos empleados tienen un rol estancado?,181,181,True,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+Stagnant Role,mixed,Cuenta los empleados en rol estancado.,181,181,True,SELECT count(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5
+Stagnant Role,mixed,¿Cuántos empleados están estancados en su puesto?,181,181,True,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+Stagnant Role,mixed,Dame el número de empleados con rol estancado.,181,181,True,SELECT count(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5
+Stagnant Role,mixed,¿Qué cantidad de empleados tienen el rol estancado?,181,181,True,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+Stagnant Role,mixed,Número total de empleados en un rol estancado.,181,181,True,SELECT count(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5

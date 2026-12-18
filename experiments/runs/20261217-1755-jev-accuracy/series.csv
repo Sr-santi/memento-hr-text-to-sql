@@ -1,0 +1,37 @@
+question,expected,got,ok
+¿Cuántos empleados son estrellas en ascenso?,Rising Star,Rising Star,True
+Dame el número de estrellas en ascenso.,Rising Star,Rising Star,True
+¿Cuántas estrellas en ascenso tiene la empresa?,Rising Star,Rising Star,True
+Cuenta los empleados que son estrellas en ascenso.,Rising Star,Rising Star,True
+¿Qué cantidad de empleados califican como estrella en ascenso?,Rising Star,Rising Star,True
+Número total de rising stars en la plantilla.,Rising Star,Rising Star,True
+¿Cuántos talentos en ascenso tenemos?,Rising Star,Rising Star,True
+Necesito saber cuántas estrellas emergentes hay entre los empleados.,Rising Star,Rising Star,True
+¿Cuántos empleados entran en la categoría estrella en ascenso?,Rising Star,Rising Star,True
+Cantidad de empleados considerados estrellas en ascenso.,Rising Star,Rising Star,True
+¿Cuántos empleados están en riesgo de fuga?,Flight Risk,Flight Risk,True
+Dame el número de empleados con riesgo de fuga.,Flight Risk,Flight Risk,True
+¿Cuántos empleados tienen riesgo de fuga?,Flight Risk,Flight Risk,True
+Cuenta los empleados en riesgo de fuga.,Flight Risk,Flight Risk,True
+¿Qué cantidad de empleados son flight risk?,Flight Risk,Flight Risk,True
+Número total de empleados con alto riesgo de irse.,Flight Risk,Flight Risk,True
+¿Cuántas personas de la plantilla están en riesgo de fuga?,Flight Risk,Flight Risk,True
+Necesito el conteo de empleados en riesgo de fuga.,Flight Risk,Flight Risk,True
+¿Cuántos empleados califican como riesgo de fuga?,Flight Risk,Flight Risk,True
+Cantidad de empleados con riesgo de abandonar la empresa.,Flight Risk,Flight Risk,True
+¿Cuántos empleados tienen un rol estancado?,Stagnant Role,Stagnant Role,True
+Cuenta los empleados en rol estancado.,Stagnant Role,Stagnant Role,True
+¿Cuántos empleados están estancados en su puesto?,Stagnant Role,Stagnant Role,True
+Dame el número de empleados con rol estancado.,Stagnant Role,Stagnant Role,True
+¿Qué cantidad de empleados tienen el rol estancado?,Stagnant Role,Stagnant Role,True
+Número total de empleados en un rol estancado.,Stagnant Role,Stagnant Role,True
+¿Cuántas personas llevan tiempo estancadas en su rol?,Stagnant Role,Stagnant Role,True
+Necesito el conteo de empleados con rol estancado.,Stagnant Role,Stagnant Role,True
+¿Cuántos empleados califican como rol estancado?,Stagnant Role,Stagnant Role,True
+Cantidad de empleados estancados sin promoción.,Stagnant Role,Stagnant Role,True
+¿Cuántos empleados trabajan en Ventas?,,,True
+¿Cuál es el salario medio por departamento?,,,True
+¿Cuántos empleados hacen horas extra?,,,True
+¿Cuántas mujeres hay en la empresa?,,,True
+¿Cuántos empleados viajan con frecuencia?,,,True
+Edad media de los empleados de I+D.,,,True

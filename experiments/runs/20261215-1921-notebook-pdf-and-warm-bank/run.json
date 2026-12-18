@@ -1,0 +1,28 @@
+{
+ "id": "20261215-1921-notebook-pdf-and-warm-bank",
+ "date": "2026-12-15 19:21",
+ "name": "notebook-pdf-and-warm-bank",
+ "kind": "real",
+ "question": "PDF test (same question twice) and warm bank, notebook vs memento credit",
+ "config": {
+  "notebook": "memento_hr.ipynb",
+  "chat_model": "google/gemini-3.1-flash-lite",
+  "evaluator": "~typesafe/jev-latest + glossary SQL",
+  "embedder": "paraphrase-multilingual-MiniLM-L12-v2",
+  "K": 2,
+  "lr": 0.01,
+  "seed": 28,
+  "temperature": 0
+ },
+ "metrics": {
+  "pdf_run1_answer": 144,
+  "pdf_run2_answer": 30,
+  "warm_step6_notebook": 67,
+  "warm_step6_memento": 30,
+  "calls": 44,
+  "usd": 0.0048
+ },
+ "notes": "Memory alone fixes the PDF test. With a warm bank, notebook credit ranked the Rising Star case 4th (Q 0.428, cosine 0.768).",
+ "git": "uncommitted",
+ "python": "3.12.3"
+}

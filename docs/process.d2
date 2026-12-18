@@ -1,0 +1,36 @@
+# One question through the Memento text-to-SQL agent, and how it learns.
+# Source: challenge_5/memento_hr.ipynb (cells "Memory" and "The agents and the graph"), 2026-12-17.
+vars: {d2-config: {layout-engine: elk; theme: 0; pad: 24}}
+style.fill: "#fbfbf2"
+
+classes: {
+  step: {width: 300; height: 120; style: {font-size: 22; border-radius: 10; stroke-width: 2; fill: "#ffffff"; stroke: "#0d1c24"}}
+  llm: {width: 300; height: 120; style: {font-size: 22; border-radius: 10; stroke-width: 2; fill: "#bfe3ee"; stroke: "#0d1c24"}}
+  learn: {width: 300; height: 120; style: {font-size: 22; border-radius: 10; stroke-width: 2; fill: "#fde7f1"; stroke: "#d6127e"}}
+  store: {shape: cylinder; width: 300; height: 140; style: {font-size: 22; stroke-width: 2; fill: "#f6e6d8"; stroke: "#a8551b"}}
+}
+
+flow: "" {
+  grid-rows: 2
+  grid-columns: 4
+  horizontal-gap: 110
+  vertical-gap: 140
+  style: {fill: transparent; stroke: transparent}
+  q: "1 · Question\n\"¿Cuántos empleados son\nestrellas en ascenso?\"" {class: step}
+  ret: "2 · Retriever\nscore = cosine + Q(s,c)\nshow the top K = 2 cases" {class: step}
+  plan: "3 · Planner LLM\nreads the 2 cases\nwrites a plan with filters" {class: llm}
+  exe: "4 · Executor LLM\nplan → SQL → DuckDB\n(retries once on error)" {class: llm}
+  qn: "8 · Q-network (RL)\n1 Adam step on BCE(Q, r)\nfor the cases shown" {class: learn}
+  bank: "7 · Case bank (memory)\n+ question, plan,\nreward, feedback" {class: store}
+  r: "6 · Reward\nr = 1 if count = truth else 0\nfeedback quotes the rule" {class: learn}
+  ev: "5 · Evaluator\nJev names the term →\nglossary SQL count" {class: step}
+}
+flow.q -> flow.ret: embed
+flow.ret -> flow.plan: 2 past cases
+flow.plan -> flow.exe: plan
+flow.exe -> flow.ev: count
+flow.ev -> flow.r: vs truth
+flow.r -> flow.bank: store case
+flow.bank -> flow.qn: "shown cases, r" {style: {stroke: "#d6127e"; stroke-width: 2}}
+flow.bank -> flow.ret: "R1 memory" {style: {stroke: "#18794a"; stroke-width: 3}}
+flow.qn -> flow.ret: "R2 RL (bank > K)" {style: {stroke: "#d6127e"; stroke-width: 3; stroke-dash: 4}}

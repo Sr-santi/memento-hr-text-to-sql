@@ -1,0 +1,21 @@
+{
+ "id": "20261217-1755-jev-accuracy",
+ "date": "2026-12-17 17:55",
+ "name": "jev-accuracy",
+ "kind": "real",
+ "question": "How often does Jev name the right glossary term (the evaluator error rate e)?",
+ "config": {
+  "model": "~typesafe/jev-latest",
+  "glossary_questions": 30,
+  "none_questions": 6
+ },
+ "metrics": {
+  "accuracy": 1.0,
+  "errors": 0,
+  "n": 36,
+  "usd": 0.000307
+ },
+ "notes": "Each wrong term gives a wrong reward and quotes the wrong rule in the stored feedback.",
+ "git": "uncommitted",
+ "python": "3.12.3"
+}

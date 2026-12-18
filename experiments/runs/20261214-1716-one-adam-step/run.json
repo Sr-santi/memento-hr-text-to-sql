@@ -1,0 +1,22 @@
+{
+ "id": "20261214-1716-one-adam-step",
+ "date": "2026-12-14 17:16",
+ "name": "one-adam-step",
+ "kind": "unit",
+ "question": "How far does one Adam step move the notebook's Q-network?",
+ "config": {
+  "script": "docs/one_step.py",
+  "params": 1573889,
+  "embed_dim": 1536,
+  "lr": 0.01
+ },
+ "metrics": {
+  "Q_after_r0": 0.083,
+  "Q_after_r1": 0.259,
+  "Q_after_r1_again": 0.495,
+  "unrelated_pair_moves": "0.496→0.479→0.485→0.490"
+ },
+ "notes": "First Adam step moves every weight by lr·sign(g): Q of the trained pair jumps, unrelated pairs barely move.",
+ "git": "uncommitted",
+ "python": "3.12.3"
+}

@@ -1,0 +1,33 @@
+# Causal loops of the Reto V Memento text-to-SQL agent. "+" same direction, "−" opposite, dashed = delay.
+vars: {d2-config: {layout-engine: elk; theme: 0; pad: 24}}
+style.fill: "#f7f8fc"
+title: "Reto V: Memento loops (planner → executor → evaluator → memory)" {shape: text; near: top-center; style.font-size: 24}
+classes: {
+  n: {width: 210; height: 72; style.font-size: 17}
+  stock: {shape: cylinder; width: 210; height: 96; style: {font-size: 17; fill: "#eef2ff"; stroke: "#1240e0"; stroke-width: 2}}
+}
+bank: "Case bank\n(stock: query, plan,\nreward, feedback)" {class: stock}
+q: "Q-net weights\n(stock)" {class: stock}
+ctx: "Same-term case\nin top-K" {class: n}
+plan: "Plan uses the\nglossary rule" {class: n}
+reward: "Reward 0/1\n(evaluator)" {class: n}
+err: "Evaluator\nerrors" {class: n}
+poison: "Poisoned cases\n(wrong rule, reward 1)" {class: n}
+
+bank -> ctx: "+"
+ctx -> plan: "+"
+plan -> reward: "+"
+reward -> bank: "+ stores case + rule in FEEDBACK (R1 memory)" {style: {stroke: "#18794a"; stroke-width: 2}}
+reward -> q: "+ 1 Adam step / episode" {style: {stroke-dash: 4; stroke-width: 2}}
+q -> ctx: "+ only when bank > K (R2 RL)" {style: {stroke: "#18794a"; stroke-width: 2}}
+q -> ctx: "− notebook: trains on the NEW case,\nburies failed cases that hold the rule (B1)" {style: {stroke: "#c8341a"; stroke-width: 2}}
+err -> poison: "+"
+poison -> bank: "+"
+poison -> plan: "− (R3 lock-in)" {style: {stroke: "#c8341a"; stroke-width: 2}}
+
+legend: |md
+  - **R1** memory: a failed run still stores the rule (evaluator feedback) → next run retrieves it → plan right. This is what makes run 2 work.
+  - **R2** RL: reward → Q → better ranking. Has no effect while the bank holds ≤ K cases (proved in Lean).
+  - **B1** notebook Q learns "was this case a success", not "does this case help this question": it hides the informative failed case.
+  - **R3** a wrong reward 1 stores a wrong rule that later runs copy. Evaluator accuracy sets the ceiling.
+| {near: bottom-center; style.font-size: 15}

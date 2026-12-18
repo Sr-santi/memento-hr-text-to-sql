@@ -1,0 +1,61 @@
+mode,step,question,term,answer,reward
+notebook,1,¿Cuántas personas llevan tiempo estancadas en su rol?,Stagnant Role,200,0.0
+notebook,2,¿Cuántos empleados tienen riesgo de fuga?,Flight Risk,237,0.0
+notebook,3,¿Cuántos empleados son estrellas en ascenso?,Rising Star,100,0.0
+notebook,4,¿Cuántos empleados son estrellas en ascenso?,Rising Star,30,1.0
+notebook,5,¿Cuántos empleados entran en la categoría estrella en ascenso?,Rising Star,30,1.0
+notebook,6,Cantidad de empleados con riesgo de abandonar la empresa.,Flight Risk,240,0.0
+notebook,7,¿Cuántas personas de la plantilla están en riesgo de fuga?,Flight Risk,79,0.0
+notebook,8,Necesito el conteo de empleados con rol estancado.,Stagnant Role,0,0.0
+notebook,9,Número total de empleados con alto riesgo de irse.,Flight Risk,237,0.0
+notebook,10,Cantidad de empleados con riesgo de abandonar la empresa.,Flight Risk,237,0.0
+notebook,11,¿Cuántos empleados entran en la categoría estrella en ascenso?,Rising Star,30,1.0
+notebook,12,¿Cuántos empleados tienen un rol estancado?,Stagnant Role,0,0.0
+notebook,13,¿Cuántos empleados califican como riesgo de fuga?,Flight Risk,79,0.0
+notebook,14,¿Cuántos empleados están en riesgo de fuga?,Flight Risk,237,0.0
+notebook,15,Necesito el conteo de empleados con rol estancado.,Stagnant Role,311,0.0
+notebook,16,Cuenta los empleados en rol estancado.,Stagnant Role,311,0.0
+notebook,17,¿Cuántos empleados entran en la categoría estrella en ascenso?,Rising Star,30,1.0
+notebook,18,Número total de rising stars en la plantilla.,Rising Star,30,1.0
+notebook,19,¿Cuántas estrellas en ascenso tiene la empresa?,Rising Star,30,1.0
+notebook,20,¿Qué cantidad de empleados son flight risk?,Flight Risk,237,0.0
+notebook,21,¿Cuántos empleados están en riesgo de fuga?,Flight Risk,237,0.0
+notebook,22,Dame el número de estrellas en ascenso.,Rising Star,30,1.0
+notebook,23,¿Cuántos talentos en ascenso tenemos?,Rising Star,30,1.0
+notebook,24,¿Cuántas personas de la plantilla están en riesgo de fuga?,Flight Risk,237,0.0
+notebook,25,¿Cuántos talentos en ascenso tenemos?,Rising Star,30,1.0
+notebook,26,Dame el número de empleados con rol estancado.,Stagnant Role,0,0.0
+notebook,27,Cantidad de empleados con riesgo de abandonar la empresa.,Flight Risk,237,0.0
+notebook,28,Cantidad de empleados estancados sin promoción.,Stagnant Role,223,0.0
+notebook,29,¿Cuántas personas de la plantilla están en riesgo de fuga?,Flight Risk,237,0.0
+notebook,30,¿Cuántas personas llevan tiempo estancadas en su rol?,Stagnant Role,64,0.0
+memento,1,¿Cuántas personas llevan tiempo estancadas en su rol?,Stagnant Role,200,0.0
+memento,2,¿Cuántos empleados tienen riesgo de fuga?,Flight Risk,237,0.0
+memento,3,¿Cuántos empleados son estrellas en ascenso?,Rising Star,33,0.0
+memento,4,¿Cuántos empleados son estrellas en ascenso?,Rising Star,30,1.0
+memento,5,¿Cuántos empleados entran en la categoría estrella en ascenso?,Rising Star,30,1.0
+memento,6,Cantidad de empleados con riesgo de abandonar la empresa.,Flight Risk,6,1.0
+memento,7,¿Cuántas personas de la plantilla están en riesgo de fuga?,Flight Risk,6,1.0
+memento,8,Necesito el conteo de empleados con rol estancado.,Stagnant Role,43,0.0
+memento,9,Número total de empleados con alto riesgo de irse.,Flight Risk,6,1.0
+memento,10,Cantidad de empleados con riesgo de abandonar la empresa.,Flight Risk,6,1.0
+memento,11,¿Cuántos empleados entran en la categoría estrella en ascenso?,Rising Star,30,1.0
+memento,12,¿Cuántos empleados tienen un rol estancado?,Stagnant Role,181,1.0
+memento,13,¿Cuántos empleados califican como riesgo de fuga?,Flight Risk,6,1.0
+memento,14,¿Cuántos empleados están en riesgo de fuga?,Flight Risk,6,1.0
+memento,15,Necesito el conteo de empleados con rol estancado.,Stagnant Role,181,1.0
+memento,16,Cuenta los empleados en rol estancado.,Stagnant Role,181,1.0
+memento,17,¿Cuántos empleados entran en la categoría estrella en ascenso?,Rising Star,30,1.0
+memento,18,Número total de rising stars en la plantilla.,Rising Star,30,1.0
+memento,19,¿Cuántas estrellas en ascenso tiene la empresa?,Rising Star,30,1.0
+memento,20,¿Qué cantidad de empleados son flight risk?,Flight Risk,6,1.0
+memento,21,¿Cuántos empleados están en riesgo de fuga?,Flight Risk,6,1.0
+memento,22,Dame el número de estrellas en ascenso.,Rising Star,30,1.0
+memento,23,¿Cuántos talentos en ascenso tenemos?,Rising Star,30,1.0
+memento,24,¿Cuántas personas de la plantilla están en riesgo de fuga?,Flight Risk,6,1.0
+memento,25,¿Cuántos talentos en ascenso tenemos?,Rising Star,30,1.0
+memento,26,Dame el número de empleados con rol estancado.,Stagnant Role,181,1.0
+memento,27,Cantidad de empleados con riesgo de abandonar la empresa.,Flight Risk,6,1.0
+memento,28,Cantidad de empleados estancados sin promoción.,Stagnant Role,242,0.0
+memento,29,¿Cuántas personas de la plantilla están en riesgo de fuga?,Flight Risk,6,1.0
+memento,30,¿Cuántas personas llevan tiempo estancadas en su rol?,Stagnant Role,181,1.0
