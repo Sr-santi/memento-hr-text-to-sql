@@ -1,0 +1,104 @@
+{
+ "id": "20261218-1639-adapter-v2-grpo-seed2",
+ "date": "2026-12-18 16:39",
+ "name": "adapter-v2-grpo-seed2",
+ "kind": "real",
+ "question": "Harness adapter on clean splits: does it read the rule it is shown, also for changed rules and new terms? (seed 2)",
+ "config": {
+  "model": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+  "device": "cuda",
+  "hardware": "Tesla T4",
+  "seed": 2,
+  "splits": {
+   "train": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "val": [
+    6,
+    7
+   ],
+   "test": [
+    8,
+    9
+   ]
+  },
+  "test_sets": [
+   [
+    "train",
+    "orig",
+    "right"
+   ],
+   [
+    "val",
+    "orig",
+    "right"
+   ],
+   [
+    "test",
+    "orig",
+    "right"
+   ],
+   [
+    "test",
+    "orig",
+    "none"
+   ],
+   [
+    "test",
+    "changed",
+    "right"
+   ],
+   [
+    "test",
+    "new",
+    "right"
+   ]
+  ],
+  "val_every": 25,
+  "checkpoint": "best validation greedy, earliest on ties",
+  "memory_in_training": "right",
+  "steps": 150,
+  "group": 8,
+  "lr": 0.0001,
+  "optimizer": "AdamW",
+  "lora": "r 16, alpha 32, all linear",
+  "loss": "Dr. GRPO, on-policy, 1 update per group, no KL",
+  "max_new_tokens": 96,
+  "temperature": 1.0,
+  "dtype": "float32"
+ },
+ "metrics": {
+  "train/orig/right greedy": 1.0,
+  "train/orig/right pass_at_k": 1.0,
+  "train/orig/right sample_rate": 0.993,
+  "val/orig/right greedy": 0.833,
+  "val/orig/right pass_at_k": 1.0,
+  "val/orig/right sample_rate": 0.729,
+  "test/orig/right greedy": 1.0,
+  "test/orig/right pass_at_k": 1.0,
+  "test/orig/right sample_rate": 0.958,
+  "test/orig/none greedy": 0.0,
+  "test/orig/none pass_at_k": 0.0,
+  "test/orig/none sample_rate": 0.0,
+  "test/changed/right greedy": 1.0,
+  "test/changed/right pass_at_k": 1.0,
+  "test/changed/right sample_rate": 0.896,
+  "test/new/right greedy": 0.917,
+  "test/new/right pass_at_k": 0.917,
+  "test/new/right sample_rate": 0.792,
+  "train_minutes": 8.6,
+  "steps_with_signal": 18,
+  "best_step": 50,
+  "best_val": 0.8333333333333334,
+  "reward_first10": 0.175,
+  "reward_last10": 1.0
+ },
+ "notes": "Base model before training: run adapter-v2-base. LoRA weights in runs/_adapters (git-ignored).",
+ "git": "959431e",
+ "python": "3.12.12"
+}

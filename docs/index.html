@@ -522,6 +522,36 @@ top_k = scored_cases[:k]</pre></div></li>
 </div>
 <p class="note">Takeaway: an adapter makes a small model use its memory reliably, but it can’t replace the memory. With 3 terms, a list of every lesson learned so far beats retrieval and needs no training. Retrieval and a learned ranking only pay off once the lessons no longer fit in the prompt.</p>
 
+<h3 style="margin-top:28px">Round 3 (2026-12-18): clean splits, accuracy and proofs</h3>
+<p>The HR CSV is the database the SQL runs on, not training data: every answer is a count over the whole table. What models learn from are <strong>questions</strong> (3 terms × 10 paraphrases) and, in the bench, <strong>seeds</strong>. An audit of which data each run learned from, chose settings with and was scored on found two leaks: the bench’s learning rate was picked on seeds 0–19, which were half of E7’s test seeds, and E16’s training prompts quoted its “held-out” paraphrases inside the memory cases. Both were re-tested cleanly.</p>
+<figure class="shot"><img src="exp/splits.svg" alt="Adapter v2 splits: train paraphrases 0-5 feed the GRPO updates; validation 6-7 picks the checkpoint every 25 steps; test 8-9 is reported once; test-only sets with changed rules and new terms ask whether the model reads the rule it is shown."></figure>
+<div class="cols">
+<div>
+<h4>Adapter on clean test sets (3 seeds)</h4>
+<div class="bars" id="bars-v2"></div>
+<p class="src">Greedy SQL right, pooled over seeds 1–3: test 18/18 (95% interval 82–100%), changed rules 18/18 (82–100%), new terms 35/36 (86–100%), no memory 0/18. Before training: 0%, 17%, 33%, 0%. 150 GRPO steps per seed, checkpoint picked on validation.</p>
+<p>A model that had memorised the 3 rules would fail the changed ones. It copies whatever rule the feedback gives, even for terms it never saw.</p>
+</div>
+<div>
+<h4>Bench on fresh seeds</h4>
+<div class="bars" id="bars-fresh"></div>
+<p class="src">bench-test-fresh-seeds: seeds 1000–1039, e = 0.3, success on questions 41–60, learning rates frozen from the sweep. E7’s small lead for the looped transformer (0.961 vs 0.958) disappears.</p>
+</div>
+<div>
+<h4>Why most GRPO steps do nothing</h4>
+<div class="eq">\[ A_i = r_i - \bar r,\qquad \sum_{i=1}^{G} A_i = 0 \]</div>
+<div class="eq">\[ \nabla_\theta J = \tfrac{1}{G}\textstyle\sum_i A_i \,\nabla_\theta \log \pi_\theta(y_i\mid x) \]</div>
+<dl class="vars">
+<dt>\(r_i,\ \bar r\)</dt><dd>reward of sample \(i\) (1 if its SQL count is right) and the group mean</dd>
+<dt>\(G\)</dt><dd>samples per question, 8</dd>
+<dt>\(\pi_\theta(y_i\mid x)\)</dt><dd>probability of SQL \(y_i\) for prompt \(x\) under LoRA weights \(\theta\)</dd>
+</dl>
+<p>If all \(G\) rewards are equal, every \(A_i = 0\) and the update is exactly 0 (proved in Lean). A group has signal with probability \(1 - p^G - (1-p)^G\): with \(p = 0.054\) that predicts 36% of early steps; E16 measured 21 of 60.</p>
+</div>
+</div>
+<figure class="shot"><img src="exp/grpo.svg" alt="One GRPO step: training question with memory, policy (frozen Qwen 0.5B plus LoRA), 8 sampled SQL, DuckDB verifier, advantage, equal-rewards check that skips the update, Dr. GRPO loss, AdamW on the LoRA weights."></figure>
+<p class="note">Takeaway after the clean tests: memory carries the knowledge, a small adapter makes a weak model read memory reliably, and no learned ranking beats cosine at this scale.</p>
+
 <h3 style="margin-top:28px">Experiment register</h3>
 <div class="scroll">
 <table class="stack" id="reg">
@@ -686,7 +716,9 @@ const pct = v => v.toFixed(2);
 bars("bars-sim", [["Cosine", .95], ["Notebook Q", .24, 1], ["Memento Q", .47], ["Cosine + Memento Q", .95]], pct, 1);
 bars("bars-err", [["0% errors", .95], ["10%", .87], ["20%", .81], ["30%", .74, 1]], pct, 1);
 bars("bars-cal", [["No cases", 0], ["Other terms only", 0], ["Right rule shown", 1, 1], ["Poisoned only", 0], ["Right + poisoned", .944]], pct, 1);
-bars("bars-adapter", [["Before, rule shown", 1 / 30], ["After, rule shown (held-out)", 1, 1], ["After, no memory (held-out)", 0]], pct, 1);
+bars("bars-adapter", [["Before, rule shown", 1 / 30], ["After, rule shown (held-out, leaky)", 1, 1], ["After, no memory (held-out)", 0]], pct, 1);
+bars("bars-v2", [["Test, rule shown", 1, 1], ["Test, changed rule", 1, 1], ["Test, new term", 35 / 36, 1], ["Test, no memory", 0]], pct, 1);
+bars("bars-fresh", [["Oracle", 1], ["Cosine", .963], ["Cosine + MLP Q", .960], ["Cosine + looped tf", .949], ["MLP + replay", .864], ["Course rule", .340]], pct, 1);
 bars("bars-modes", [["Glossary in prompt", 1], ["Lessons notes", .9, 1], ["Memento retrieval", 25 / 30], ["Course rule", .3]], pct, 1);
 bars("bars-real", [["Memento credit", 25 / 30, 1], ["Course rule", 9 / 30]], pct, 1);
 bars("bars-var", [["Oracle", 1], ["Cosine", .958], ["Cosine + MLP Q", .956], ["Cosine + looped tf", .961, 1], ["Looped tf, 1 pass", .955], ["MLP + replay", .876], ["MLP + exploration", .770], ["Looped tf alone", .412], ["Course rule", .302]], pct, 1);
@@ -706,7 +738,10 @@ const REG = [
  ["2026-12-18", "adapter-trl-attempt", "unit", "TRL GRPO on the laptop?", "No step in 7 min; backward 70–99 s"],
  ["2026-12-18", "adapter-grpo-right-crash", "unit", "Why did the Mac restart?", "Sleep timeout panic with 14 MB free; guards added"],
  ["2026-12-18", "adapter-base-model (T4)", "real", "Baseline on the cloud GPU", "Rule shown: greedy 1/30, pass@8 10/30"],
- ["2026-12-18", "adapter-grpo-right", "real", "Harness adapter, 200 GRPO steps on a T4", "Held-out 12/12 with memory, 0/12 without; US$0.12"],
+ ["2026-12-18", "adapter-grpo-right", "real", "Harness adapter, 200 GRPO steps on a T4", "Held-out 12/12 with memory, 0/12 without; US$0.12 (held-out later found leaky)"],
+ ["2026-12-18", "bench-test-fresh-seeds", "sim", "Do E7's results hold on seeds no choice used?", "Yes: cosine 0.963, looped tf 0.949, course 0.340"],
+ ["2026-12-18", "adapter-v2-base", "real", "Base model on clean splits", "Test 0%, changed rules 17%, new terms 33%"],
+ ["2026-12-18", "adapter-v2-grpo-seed1..3", "real", "Clean splits, 3 seeds: does it read the shown rule?", "Test 18/18, changed 18/18, new terms 35/36, no memory 0/18; US$0.34"],
 ];
 $("reg").tBodies[0].innerHTML = REG.map(r => "<tr>" + r.map((c, i) => `<td${i < 2 ? ' class="nw"' : ""}>${esc(c)}</td>`).join("") + "</tr>").join("");
 bars("bars-data", [["Rising Star (right)", 30, 1], ["Without Attrition = 'No'", 47], ["PerformanceRating = 4 only", 226]], v => String(v), 226);

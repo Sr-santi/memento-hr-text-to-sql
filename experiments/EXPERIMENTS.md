@@ -4,7 +4,7 @@ This is the long version of the register in [README.md](README.md): for each run
 
 The thread in one paragraph: the agent fixes the PDF test through **memory** (E3). The planner turned out to copy whatever memory shows (E4), and our evaluator turned out to be exact (E5). Those two facts left the Q-network almost nothing to learn. A looped transformer, replay and exploration did not beat plain cosine similarity (E6–E8), and a real run agreed with the simulation (E9).
 
-Second round (2026-12-18), prompted by Hugging Face's [harness adapters](https://huggingface.co/blog/qwen4-harness-adapters): instead of learning *which memories to show*, train the LLM itself inside the harness (LoRA weights + GRPO, base model frozen). E10, E11, E13 and E14 test that on a laptop, and E12 compares other ways of carrying the glossary to the planner. Short version: GRPO gets **no signal** at cold start (0 passes in 96 samples, E10). With memory a small model gets a weak signal (E11), but training it on this laptop stalled (E13) and then crashed the machine (E14). On a cloud T4, 200 GRPO steps took the small model from 1/30 to 30/30 with memory, and it stayed at 0 without memory, for about US$0.12 (E15–E16). The simplest option, putting every lesson learned so far in the prompt, beat retrieval on the real stream (E12).
+Second round (2026-12-18), prompted by Hugging Face's [harness adapters](https://huggingface.co/blog/qwen4-harness-adapters): instead of learning *which memories to show*, train the LLM itself inside the harness (LoRA weights + GRPO, base model frozen). E10, E11, E13 and E14 test that on a laptop, and E12 compares other ways of carrying the glossary to the planner. Short version: GRPO gets **no signal** at cold start (0 passes in 96 samples, E10). With memory a small model gets a weak signal (E11), but training it on this laptop stalled (E13) and then crashed the machine (E14). On a cloud T4, GRPO taught the small model to use the rule its memory shows (E15–E16). A split audit then found two leaks, and both were re-tested cleanly: no learned Q-network beats cosine on fresh seeds (E17), and on clean test sets the adapter copies even changed rules (18/18) and rules for new terms (35/36), over 3 seeds, while staying at 0 without memory (E18–E19). The simplest option, putting every lesson learned so far in the prompt, beat retrieval on the real stream (E12).
 
 ## Concepts used below
 
@@ -66,7 +66,11 @@ where $\hat p$ is the measured accuracy and $n$ the number of questions. It stay
 | E12 glossary in prompt | 30/30 | 100% | 89%–100% |
 | E12 lessons notes | 27/30 | 90% | 74%–97% |
 | E10 sampled answers without memory | 0/96 | 0% | 0%–4% |
-| E16 "held-out", rule shown, after training | 12/12 | 100% | 76%–100% |
+| E16 "held-out", rule shown, after training (leaky, see below) | 12/12 | 100% | 76%–100% |
+| E19 test, rule shown, 3 seeds pooled | 18/18 | 100% | 82%–100% |
+| E19 test, changed rule shown | 18/18 | 100% | 82%–100% |
+| E19 test, new term shown | 35/36 | 97% | 86%–100% |
+| E19 test, no memory | 0/18 | 0% | 0%–18% |
 
 **Which data each run learned from, chose with, and was scored on.** We audited every run for this (2026-12-18). Two runs had a leak, and both now have a clean re-test.
 
@@ -563,7 +567,73 @@ Files: `hf_job.py`, `hf_pull.py`, [runs/20261218-1546-adapter-grpo-right](runs/2
 
 Files: `bench.py test`, [runs/20261218-0758-bench-test-fresh-seeds](runs/20261218-0758-bench-test-fresh-seeds/) (`table.txt`, `series.csv`). The run id uses the Mac's clock (PST); the cloud runs E15–E16 use UTC.
 
-<!-- E18-E19 -->
+## E18 · adapter-v2-base (2026-12-18, local model in the cloud)
+
+**Question.** The baseline for E19: the untrained 0.5B model on the v2 splits and test sets, same prompts, same GPU.
+
+**How.** `adapter.py base` on Hugging Face Jobs `t4-small`, commit `c7050bf`. Greedy answer plus 8 samples at temperature 1 per question. The v2 splits are in the diagram under "How we test": train 0–5, validation 6–7, test 8–9, plus two test-only sets in `questions.py`:
+- **changed rules**: the same 3 terms, but the feedback quotes different thresholds (Flight Risk 14 instead of 6, Rising Star 59 instead of 30, Stagnant Role 162 instead of 181). A model that memorised the old rules fails these;
+- **new terms**: Burnout Risk (126), Loyal Veteran (328), Underpaid Senior (112), 4 questions each, never seen in training.
+
+**Result.** Greedy right (pass@8 in brackets):
+
+| Set | Rule shown in memory | No memory |
+|---|---|---|
+| train (18) | 0% (22%) | |
+| validation (6) | 0% (33%) | |
+| test (6) | 0% (0%) | 0% (0%) |
+| test, changed rules (6) | 17% (17%) | |
+| test, new terms (12) | 33% (42%) | |
+
+It took 89 s.
+
+**What it teaches.** Before training, the model rarely copies the rule from the feedback, and it never gets the 3 original terms right greedily. It does a little better on the new terms, whose rules are shorter.
+
+Files: [runs/20261218-1601-adapter-v2-base](runs/20261218-1601-adapter-v2-base/) (`series.csv` has every greedy SQL).
+
+## E19 · adapter-v2-grpo, seeds 1–3 (2026-12-18, local model in the cloud)
+
+**Question.** E16 on clean splits. Does the adapter learn to **read the rule it is shown**, or did it memorise 3 rules? And is the result stable across random seeds?
+
+**How.** `adapter.py train right 150 SEED` for seeds 1, 2 and 3 (`hf_job.py 150 1 2 3`), commit `959431e`:
+- **Training:** the same GRPO loop as E16 (diagram under "Formal results"), 150 steps on the 18 training questions with memory = right. LoRA r 16, AdamW lr 1e-4, G = 8, temperature 1, no KL. The seed fixes the question order, the sampling and the LoRA initialisation.
+- **Validation:** every 25 steps, greedy accuracy on the 6 validation questions. The checkpoint with the best validation score is kept (the earliest on ties). That choice is the only one made with data outside training.
+- **Test:** after training, the kept checkpoint is evaluated once on every set: test with memory, test without memory, changed rules, new terms.
+- **Time and cost:** 7.8–8.6 min of training per seed. The job ran 38 min in all (US$0.25 at $0.40/h). A first attempt (13.5 min, about US$0.09) trained seed 1 but crashed while saving its metrics, a bug in a dictionary key; `adapter.py check` now runs that code path.
+
+**Result.**
+
+| Seed | Kept step (validation greedy) | Steps that updated | Reward, first 10 → last 10 steps |
+|---|---|---|---|
+| 1 | 100 (6/6) | 12 of 150 | 0.16 → 1.00 |
+| 2 | 50 (5/6) | 18 of 150 | 0.18 → 1.00 |
+| 3 | 100 (6/6) | 17 of 150 | 0.44 → 1.00 |
+
+Greedy accuracy on each set. Counts are pooled over the 3 seeds, with 95% Wilson intervals:
+
+| Set | Before (E18) | After, seeds 1 / 2 / 3 | Pooled | 95% interval |
+|---|---|---|---|---|
+| train, rule shown | 0% | 100 / 100 / 100% | 54/54 | 93%–100% |
+| validation, rule shown | 0% | 100 / 83 / 100% | 17/18 | 74%–99% |
+| **test, rule shown** | 0% | 100 / 100 / 100% | **18/18** | 82%–100% |
+| test, no memory | 0% | 0 / 0 / 0% | 0/18 | 0%–18% |
+| **test, changed rule shown** | 17% | 100 / 100 / 100% | **18/18** | 82%–100% |
+| **test, new term shown** | 33% | 100 / 92 / 100% | **35/36** | 86%–100% |
+
+![](runs/20261218-1651-adapter-v2-grpo-seed3/test_sets.png)
+
+![](runs/20261218-1639-adapter-v2-grpo-seed2/reward.png)
+
+The only test miss: seed 2, Burnout Risk, wrote `WorkLifeBalance > 2` where the rule says `<= 2`.
+
+**What it teaches.**
+- **It reads the feedback; it did not memorise the rules.** With changed thresholds, a model that recalled the training rules would score 0. It scored 18/18. On terms it never trained on, 35/36. What GRPO taught is the skill "use the definition the evaluator's feedback gives", which is exactly what Memento's memory needs from a planner.
+- **E16's conclusion survives the clean test**, now with 3 seeds instead of 1, and the "held-out" leak is gone.
+- **Memory is still required.** Without it, 0/18 on test, on every seed. The adapter makes a small model a reliable reader of memory. It does not put the glossary into the weights.
+- **Few updates do the work.** 12–18 of 150 steps changed the weights; the rest had all-equal rewards (Formal results, 3). Validation peaked by step 50–100, so 150 steps was more than enough.
+- **Limits:** the test sets are small (6–36 questions), so each interval is wide (the lower ends are 82–86%). The changed rules keep the same columns. A rule on columns the model never saw in a memory case, or a rule much longer than these, is untested.
+
+Files: `adapter.py`, `hf_job.py`, `plots.py` (`adapter_v2`), [seed 1](runs/20261218-1626-adapter-v2-grpo-seed1/), [seed 2](runs/20261218-1639-adapter-v2-grpo-seed2/), [seed 3](runs/20261218-1651-adapter-v2-grpo-seed3/). Each holds `series.csv` (every step), `val.csv` (validation curve), `eval.csv` (every greedy SQL per set) and `reward.png`. The LoRA weights are in `runs/_adapters/lora-v2-right-seed*` (git-ignored) and in the bucket.
 
 ---
 
@@ -571,19 +641,19 @@ Files: `bench.py test`, [runs/20261218-0758-bench-test-fresh-seeds](runs/2026121
 
 | Known (measured) | Not known |
 |---|---|
-| The planner copies the shown rule (18/18) and never finds it alone (0/18, and 0/96 when sampled) | Whether the adapter reads the feedback or memorized 3 rules (changed-glossary test) |
-| A GRPO harness adapter takes a 0.5B model from 1/30 to 30/30 with memory, in 28 updates and about US$0.12 (E16); without memory it stays at 0 | Whether a stronger hosted planner gains anything from an adapter (it is already 18/18 with memory) |
+| The planner copies the shown rule (18/18) and never finds it alone (0/18, and 0/96 when sampled) | Whether the adapter handles longer rules or columns it never saw in a memory case |
+| A GRPO harness adapter teaches a 0.5B model to use the rule its memory shows: on clean test sets, 18/18 with the original rules, 18/18 with changed rules and 35/36 on new terms, over 3 seeds; without memory it stays at 0/18 (E18–E19) | Whether a stronger hosted planner gains anything from an adapter (it is already 18/18 with memory) |
 | Memento's 2 late real misses are retrieval errors (E12) | Whether feedback-in-the-embedding (E8) fixes them on the real stream |
 | Lessons-in-prompt 27/30 > retrieval 25/30 > course rule 9/30; glossary in prompt 30/30 | Where notes stop fitting the prompt (how many terms) |
 | Our evaluator named the right term 36/36 | The course's LLM-judge error rate |
 | Cosine is within 0.012 of the oracle when the evaluator is right (simulated) | The best K; behaviour with many look-alike terms or hundreds of cases |
-| Looped transformer, replay and exploration don't beat cosine at 60 questions | Whether a learned Q pays off after thousands of questions |
+| Looped transformer, replay and exploration don't beat cosine at 60 questions, also on fresh test seeds (E17) | Whether a learned Q pays off after thousands of questions |
 | The course's credit rule loses ~2 of 3 answers (simulated 0.30, real 0.30) | |
 
 **Next experiments that would teach the most:**
 1. ~~Log which cases were shown in `real_stream.py`~~: done in E12. They were retrieval errors.
 2. Embed question + plan + feedback (E8) and re-run the real stream, to see if it removes the 2 retrieval misses.
-3. ~~Re-run the GRPO adapter on a cloud GPU~~: done in E15–E16 on Hugging Face Jobs (US$0.12). Next: the changed-glossary test, which needs about 2 min of T4 time, so about US$0.02.
+3. ~~Re-run the GRPO adapter on a cloud GPU~~: done in E15–E16, then redone on clean splits with 3 seeds and the changed-glossary and new-term tests in E18–E19 (US$0.46 of cloud time in all on 2026-12-18).
 4. Measure the course's LLM judge the way E5 measured Jev.
 5. Add many look-alike glossary terms, so that similar stops meaning useful. That is the only setting where a learned ranking has room to win.
 

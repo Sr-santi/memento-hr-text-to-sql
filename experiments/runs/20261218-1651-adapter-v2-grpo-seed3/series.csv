@@ -1,0 +1,151 @@
+step,term,question,reward,updated,loss,seconds
+1,Flight Risk,Dame el número de empleados con riesgo de fuga.,0.0,False,0.0,3.3577291999999943
+2,Stagnant Role,Número total de empleados en un rol estancado.,0.125,True,0.0014752991264685988,9.283438518999901
+3,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,0.0,False,0.0,12.066448213000058
+4,Flight Risk,Número total de empleados con alto riesgo de irse.,0.125,True,0.001510299975052476,17.403924430999723
+5,Stagnant Role,Dame el número de empleados con rol estancado.,0.625,True,-0.0013931128196418285,23.355312941999728
+6,Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,0.625,True,0.0011530969059094787,28.260751511999842
+7,Rising Star,¿Cuántos empleados son estrellas en ascenso?,0.875,True,-0.0021094735711812973,33.18387657999983
+8,Stagnant Role,Dame el número de empleados con rol estancado.,1.0,False,0.0,35.70958203600003
+9,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,0.0,False,0.0,38.867642712999896
+10,Stagnant Role,Número total de empleados en un rol estancado.,1.0,False,0.0,41.33029112799977
+11,Flight Risk,Dame el número de empleados con riesgo de fuga.,0.125,True,0.0012444081949070096,46.67726722599991
+12,Flight Risk,¿Cuántos empleados están en riesgo de fuga?,0.0,False,0.0,49.221901693999826
+13,Stagnant Role,Dame el número de empleados con rol estancado.,1.0,False,0.0,51.69156594800006
+14,Stagnant Role,Número total de empleados en un rol estancado.,1.0,False,0.0,54.16930709799999
+15,Stagnant Role,Número total de empleados en un rol estancado.,1.0,False,0.0,56.6519167030001
+16,Stagnant Role,Dame el número de empleados con rol estancado.,1.0,False,0.0,59.14947987000005
+17,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,61.56480585899999
+18,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,1.0,False,0.0,64.47796398599985
+19,Flight Risk,Dame el número de empleados con riesgo de fuga.,0.0,False,0.0,67.66538835099982
+20,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,1.0,False,0.0,70.56546279099985
+21,Stagnant Role,¿Qué cantidad de empleados tienen el rol estancado?,0.5,True,-0.00016899852198548615,75.00408629000003
+22,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,77.41008247899981
+23,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,80.34909764999975
+24,Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,0.875,True,-0.0012181580532342196,85.29760231299997
+25,Rising Star,Número total de rising stars en la plantilla.,0.25,True,-0.000707727565895766,90.4780225999998
+26,Rising Star,Dame el número de estrellas en ascenso.,1.0,False,0.0,103.12171498099997
+27,Flight Risk,Cuenta los empleados en riesgo de fuga.,0.0,False,0.0,105.54806365500008
+28,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,108.48346874899971
+29,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,0.0,False,0.0,111.55655264400002
+30,Stagnant Role,Dame el número de empleados con rol estancado.,1.0,False,0.0,113.99916837899991
+31,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,116.39382279699976
+32,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,118.87475701199992
+33,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,121.27707709900005
+34,Stagnant Role,¿Cuántos empleados están estancados en su puesto?,1.0,False,0.0,123.6168426270001
+35,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,1.0,False,0.0,126.52694257599978
+36,Flight Risk,Número total de empleados con alto riesgo de irse.,0.0,False,0.0,128.9174545699998
+37,Rising Star,Cuenta los empleados que son estrellas en ascenso.,1.0,False,0.0,131.37656822400004
+38,Rising Star,Dame el número de estrellas en ascenso.,1.0,False,0.0,134.26446031399973
+39,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,1.0,False,0.0,137.22296380299986
+40,Stagnant Role,Dame el número de empleados con rol estancado.,1.0,False,0.0,139.6968831639997
+41,Flight Risk,¿Cuántos empleados están en riesgo de fuga?,0.0,False,0.0,142.17981504699992
+42,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,0.0,False,0.0,145.25825439699975
+43,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,147.7228197149998
+44,Flight Risk,Cuenta los empleados en riesgo de fuga.,0.0,False,0.0,150.1193837359997
+45,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,152.55057340999974
+46,Stagnant Role,¿Qué cantidad de empleados tienen el rol estancado?,1.0,False,0.0,154.8973022780001
+47,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,157.28445816399972
+48,Flight Risk,Número total de empleados con alto riesgo de irse.,0.0,False,0.0,159.6552195879999
+49,Stagnant Role,Número total de empleados en un rol estancado.,1.0,False,0.0,162.0872382739999
+50,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,164.53339368299976
+51,Flight Risk,Dame el número de empleados con riesgo de fuga.,0.25,True,-0.0022649113088846207,179.75648127799968
+52,Flight Risk,¿Qué cantidad de empleados son flight risk?,0.0,False,0.0,182.22957320399973
+53,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,185.17057636699974
+54,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,0.0,False,0.0,188.699199358
+55,Rising Star,Número total de rising stars en la plantilla.,1.0,False,0.0,191.23997271200005
+56,Flight Risk,¿Qué cantidad de empleados son flight risk?,0.0,False,0.0,193.7515786439999
+57,Stagnant Role,Número total de empleados en un rol estancado.,1.0,False,0.0,196.24106970699995
+58,Rising Star,Cuenta los empleados que son estrellas en ascenso.,1.0,False,0.0,198.74334967200002
+59,Flight Risk,¿Cuántos empleados están en riesgo de fuga?,0.0,False,0.0,201.25151524700004
+60,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,0.0,False,0.0,203.7351982289997
+61,Flight Risk,Cuenta los empleados en riesgo de fuga.,0.0,False,0.0,206.15684268699988
+62,Rising Star,Cuenta los empleados que son estrellas en ascenso.,1.0,False,0.0,208.67560453899978
+63,Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,1.0,False,0.0,211.625959469
+64,Stagnant Role,Dame el número de empleados con rol estancado.,1.0,False,0.0,214.12719417299968
+65,Stagnant Role,Dame el número de empleados con rol estancado.,1.0,False,0.0,216.64566971799968
+66,Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,1.0,False,0.0,219.64542271899973
+67,Flight Risk,Número total de empleados con alto riesgo de irse.,0.125,True,-6.484542973339558e-05,224.98425932700002
+68,Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,1.0,False,0.0,227.97554606999984
+69,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,230.48299454800008
+70,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,1.0,False,0.0,233.49373734099981
+71,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,236.48970132099976
+72,Flight Risk,Cuenta los empleados en riesgo de fuga.,0.5,True,-0.001972782891243696,241.87437504199988
+73,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,244.42661278700007
+74,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,246.968199851
+75,Rising Star,Cuenta los empleados que son estrellas en ascenso.,1.0,False,0.0,249.54122488099983
+76,Rising Star,Dame el número de estrellas en ascenso.,1.0,False,0.0,263.00838736900005
+77,Rising Star,Dame el número de estrellas en ascenso.,1.0,False,0.0,265.56841733500005
+78,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,268.05873462
+79,Flight Risk,¿Qué cantidad de empleados son flight risk?,0.0,False,0.0,270.599760137
+80,Stagnant Role,Número total de empleados en un rol estancado.,1.0,False,0.0,273.11553304400013
+81,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,0.0,False,0.0,275.6461357959997
+82,Stagnant Role,¿Qué cantidad de empleados tienen el rol estancado?,1.0,False,0.0,278.07209355899977
+83,Flight Risk,Dame el número de empleados con riesgo de fuga.,0.5,True,-0.004629550036042929,287.01791705000005
+84,Rising Star,Dame el número de estrellas en ascenso.,1.0,False,0.0,290.00994306899975
+85,Flight Risk,Cuenta los empleados en riesgo de fuga.,1.0,False,0.0,293.3399953969997
+86,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,296.34183998499975
+87,Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,1.0,False,0.0,299.3651251379997
+88,Rising Star,Cuenta los empleados que son estrellas en ascenso.,1.0,False,0.0,301.911944896
+89,Stagnant Role,Número total de empleados en un rol estancado.,1.0,False,0.0,304.4227871859998
+90,Rising Star,Dame el número de estrellas en ascenso.,1.0,False,0.0,307.0422182799998
+91,Flight Risk,¿Cuántos empleados están en riesgo de fuga?,0.0,False,0.0,309.5860270029998
+92,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,312.1043209730001
+93,Flight Risk,Cuenta los empleados en riesgo de fuga.,1.0,False,0.0,315.4798564749999
+94,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,0.125,True,0.002441957127302885,320.6307710450001
+95,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,1.0,False,0.0,323.634523877
+96,Rising Star,Dame el número de estrellas en ascenso.,1.0,False,0.0,326.61354737500005
+97,Flight Risk,¿Qué cantidad de empleados son flight risk?,0.375,True,0.00019485957454890013,331.63794667499997
+98,Flight Risk,¿Qué cantidad de empleados son flight risk?,1.0,False,0.0,334.46238916599987
+99,Flight Risk,Número total de empleados con alto riesgo de irse.,1.0,False,0.0,337.81921974399984
+100,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,1.0,False,0.0,340.84435141799986
+101,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,354.7017041109998
+102,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,357.17269716400006
+103,Stagnant Role,¿Cuántos empleados están estancados en su puesto?,1.0,False,0.0,359.62778841399995
+104,Stagnant Role,¿Qué cantidad de empleados tienen el rol estancado?,1.0,False,0.0,362.04192304499975
+105,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,364.49247390699975
+106,Stagnant Role,Número total de empleados en un rol estancado.,1.0,False,0.0,367.0292974660001
+107,Rising Star,Cuenta los empleados que son estrellas en ascenso.,1.0,False,0.0,369.963906597
+108,Stagnant Role,¿Qué cantidad de empleados tienen el rol estancado?,1.0,False,0.0,372.38963281299993
+109,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,0.625,True,-0.0033213661517947912,377.5611605209997
+110,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,380.09622691699997
+111,Flight Risk,Dame el número de empleados con riesgo de fuga.,1.0,False,0.0,382.9253950970001
+112,Flight Risk,Cuenta los empleados en riesgo de fuga.,1.0,False,0.0,385.7676372669998
+113,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,388.29710722499976
+114,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,1.0,False,0.0,391.04102453999985
+115,Stagnant Role,¿Qué cantidad de empleados tienen el rol estancado?,1.0,False,0.0,393.4071042749997
+116,Flight Risk,Cuenta los empleados en riesgo de fuga.,1.0,False,0.0,396.2016125719997
+117,Stagnant Role,Número total de empleados en un rol estancado.,1.0,False,0.0,398.75314532699986
+118,Flight Risk,¿Qué cantidad de empleados son flight risk?,1.0,False,0.0,401.558842595
+119,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,404.5540616579997
+120,Stagnant Role,Cuenta los empleados en rol estancado.,1.0,False,0.0,407.0240477120001
+121,Flight Risk,¿Qué cantidad de empleados son flight risk?,1.0,False,0.0,409.8272240020001
+122,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,412.8670972629998
+123,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,415.3108825260001
+124,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,1.0,False,0.0,418.306597795
+125,Rising Star,Dame el número de estrellas en ascenso.,0.875,True,-0.0013792890822514892,423.2010089820001
+126,Flight Risk,¿Qué cantidad de empleados son flight risk?,1.0,False,0.0,436.5742736090001
+127,Stagnant Role,¿Cuántos empleados están estancados en su puesto?,1.0,False,0.0,439.0349124119998
+128,Flight Risk,Número total de empleados con alto riesgo de irse.,1.0,False,0.0,441.8320677689999
+129,Flight Risk,Número total de empleados con alto riesgo de irse.,1.0,False,0.0,444.6644400089999
+130,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,1.0,False,0.0,447.41885105799975
+131,Stagnant Role,Dame el número de empleados con rol estancado.,1.0,False,0.0,449.88552707400004
+132,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,452.8631708349999
+133,Rising Star,Dame el número de estrellas en ascenso.,1.0,False,0.0,455.83305796800005
+134,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,458.8502618110001
+135,Flight Risk,Número total de empleados con alto riesgo de irse.,1.0,False,0.0,461.59760549700013
+136,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,1.0,False,0.0,464.3169051069999
+137,Stagnant Role,¿Cuántos empleados están estancados en su puesto?,1.0,False,0.0,466.7381186079997
+138,Flight Risk,Cuenta los empleados en riesgo de fuga.,1.0,False,0.0,469.5942389359998
+139,Flight Risk,¿Qué cantidad de empleados son flight risk?,1.0,False,0.0,472.37350620100005
+140,Rising Star,Número total de rising stars en la plantilla.,1.0,False,0.0,475.26406619
+141,Flight Risk,Número total de empleados con alto riesgo de irse.,1.0,False,0.0,478.0631095200001
+142,Rising Star,Número total de rising stars en la plantilla.,1.0,False,0.0,480.9999385189999
+143,Flight Risk,¿Qué cantidad de empleados son flight risk?,1.0,False,0.0,483.7963811710001
+144,Flight Risk,Número total de empleados con alto riesgo de irse.,1.0,False,0.0,486.57479599499993
+145,Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,1.0,False,0.0,489.3491134339997
+146,Flight Risk,Cuenta los empleados en riesgo de fuga.,1.0,False,0.0,492.17523908199973
+147,Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1.0,False,0.0,494.6668091429997
+148,Rising Star,Cuenta los empleados que son estrellas en ascenso.,1.0,False,0.0,497.6039671379999
+149,Rising Star,¿Cuántos empleados son estrellas en ascenso?,1.0,False,0.0,500.6079257629999
+150,Rising Star,¿Qué cantidad de empleados califican como estrella en ascenso?,1.0,False,0.0,503.6168043329999
