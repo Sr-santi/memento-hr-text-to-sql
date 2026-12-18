@@ -1,0 +1,32 @@
+{
+ "id": "20261218-0654-adapter-grpo-right-crash",
+ "date": "2026-12-18 06:54",
+ "name": "adapter-grpo-right-crash",
+ "kind": "unit",
+ "question": "What happened when the GRPO harness-adapter run (memory = right, 30 steps) was running at 06:40-06:54?",
+ "config": {
+  "command": "adapter.py train right 30 (minimal GRPO loop, fp32, G 8, 96 new tokens, MPS)",
+  "machine": "MacBook Pro Mac17,2, Apple M5, 17 GB unified memory, macOS 26.5.2, on AC",
+  "power_settings": "sleep 1 (system sleeps 1 min after the display), displaysleep 10",
+  "sources": [
+   "/Library/Logs/DiagnosticReports/Retired/panic-full-2026-12-18-065644.0002.panic",
+   "ResetCounter-2026-12-18-065647.diag",
+   "pmset -g log",
+   "last reboot"
+  ]
+ },
+ "metrics": {
+  "panic": "Sleep transition timed out after 35 seconds while entering darkwake on way to sleep",
+  "boot_faults": "wdog,reset_in_1",
+  "display_off": "06:51:40",
+  "panic_time": "06:54:15",
+  "free_memory_at_panic_MB": 14,
+  "wired_GB": 8.6,
+  "compressor_GB": 4.2,
+  "python_processes_in_panic_table": "2, about 16 GB each (virtual, includes GPU mappings)",
+  "training_steps_saved": 0
+ },
+ "notes": "Unclean restart (watchdog). Chain: our GPU training held most of the memory -> the display slept at 06:51:40 -> the system tried to sleep about 2 min later -> the sleep transition could not finish in 35 s -> kernel panic -> reboot. The panic does not name the driver that blocked. The training log was in /private/tmp and was lost. Fix in adapter.py guard(): caffeinate -i, a free-memory check, and a cap on PyTorch's GPU memory.",
+ "git": "5d84174",
+ "python": "3.12.3"
+}

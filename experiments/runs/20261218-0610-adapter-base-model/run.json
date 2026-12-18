@@ -1,0 +1,27 @@
+{
+ "id": "20261218-0610-adapter-base-model",
+ "date": "2026-12-18 06:10",
+ "name": "adapter-base-model",
+ "kind": "real",
+ "question": "Before training: how often does Qwen/Qwen2.5-Coder-0.5B-Instruct pass, with and without memory?",
+ "config": {
+  "model": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+  "device": "mps",
+  "k": 8,
+  "questions": 30,
+  "max_new_tokens": 160,
+  "policy": "writes SQL directly"
+ },
+ "metrics": {
+  "none greedy": 0.0,
+  "none pass_at_k": 0.0,
+  "none sample_rate": 0.0,
+  "right greedy": 0.0,
+  "right pass_at_k": 0.233,
+  "right sample_rate": 0.029,
+  "seconds": 67
+ },
+ "notes": "pass@8 = 0 for a question means GRPO gets no advantage on it. The share with 0 < rate < 1 is what GRPO can learn from.",
+ "git": "5d84174",
+ "python": "3.12.3"
+}

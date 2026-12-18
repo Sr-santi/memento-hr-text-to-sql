@@ -1,0 +1,14 @@
+                                                                  passes  distinct_answers  top_answer
+term          question                                                                                
+Flight Risk   Cuenta los empleados en riesgo de fuga.                  0                 1         237
+              Dame el número de empleados con riesgo de fuga.          0                 1         237
+              ¿Cuántos empleados están en riesgo de fuga?              0                 1         237
+              ¿Cuántos empleados tienen riesgo de fuga?                0                 1         237
+Rising Star   Cuenta los empleados que son estrellas en ascenso.       0                 6          67
+              Dame el número de estrellas en ascenso.                  0                 6         226
+              ¿Cuántas estrellas en ascenso tiene la empresa?          0                 7          82
+              ¿Cuántos empleados son estrellas en ascenso?             0                 6          23
+Stagnant Role Cuenta los empleados en rol estancado.                   0                 7         244
+              Dame el número de empleados con rol estancado.           0                 8          15
+              ¿Cuántos empleados están estancados en su puesto?        0                 6          34
+              ¿Cuántos empleados tienen un rol estancado?              0                 8          15

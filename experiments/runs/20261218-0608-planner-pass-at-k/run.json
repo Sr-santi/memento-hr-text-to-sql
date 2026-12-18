@@ -1,0 +1,25 @@
+{
+ "id": "20261218-0608-planner-pass-at-k",
+ "date": "2026-12-18 06:08",
+ "name": "planner-pass-at-k",
+ "kind": "real",
+ "question": "Without memory, does the planner ever pass when sampled 8 times (is there a GRPO signal)?",
+ "config": {
+  "chat_model": "google/gemini-3.1-flash-lite",
+  "temperature": 1.0,
+  "k": 8,
+  "questions": 12,
+  "memory": "none"
+ },
+ "metrics": {
+  "pass_rate": 0.0,
+  "questions_with_any_pass": 0,
+  "questions": 12,
+  "mean_distinct_answers": 4.83,
+  "calls": 194,
+  "usd": 0.03333
+ },
+ "notes": "A question whose 8 samples all fail gives GRPO zero advantage: nothing to learn from.",
+ "git": "5d84174",
+ "python": "3.12.3"
+}

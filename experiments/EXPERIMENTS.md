@@ -4,6 +4,8 @@ This is the long version of the register in [README.md](README.md): for each run
 
 The thread in one paragraph: the agent fixes the PDF test through **memory** (E3). The planner turned out to copy whatever memory shows (E4), and our evaluator turned out to be exact (E5). Those two facts left the Q-network almost nothing to learn. A looped transformer, replay and exploration did not beat plain cosine similarity (E6–E8), and a real run agreed with the simulation (E9).
 
+Second round (2026-12-18), prompted by Hugging Face's [harness adapters](https://huggingface.co/blog/qwen4-harness-adapters): instead of learning *which memories to show*, train the LLM itself inside the harness (LoRA weights + GRPO, base model frozen). E10, E11, E13 and E14 test that on a laptop, and E12 compares other ways of carrying the glossary to the planner. Short version: GRPO gets **no signal** at cold start (0 passes in 96 samples, E10). With memory a small model gets a weak signal (E11), but training it on this laptop stalled (E13) and then crashed the machine (E14). The simplest option, putting every lesson learned so far in the prompt, beat retrieval on the real stream (E12).
+
 ## Concepts used below
 
 | Term | Meaning here |
@@ -24,6 +26,10 @@ The thread in one paragraph: the agent fixes the PDF test through **memory** (E3
 | **Replay** | Retraining on old (question, cases shown, reward) records, not only the newest one. Standard in deep RL (DQN). |
 | **Exploration** | Sometimes showing cases that aren't the top 2, so the Q-network gets feedback on them too. Done here with Gumbel top-k: add random noise to the scores before taking the top 2. |
 | **Looped transformer** | A transformer whose single block is applied several times with the same weights (here 4), with the input added again before each pass. Proposed for iterative reasoning ([Giannou et al., 2023](https://arxiv.org/abs/2301.13196); [Yang et al., 2023](https://arxiv.org/abs/2311.12424)). |
+| **Harness adapter** | Small LoRA weights trained with RL *inside* the agent's harness (its prompts, tools, verifier) while the base model stays frozen ([HF blog, 2026-12-18](https://huggingface.co/blog/qwen4-harness-adapters)). |
+| **LoRA** | Low-rank adaptation: add two thin matrices next to each weight matrix and train only those (here about 1% of the weights). |
+| **GRPO** | Group relative policy optimization: sample G answers to the same prompt, reward each, push up the ones above the group mean and down the ones below. Advantage $A_i = r_i - \bar r$ (Dr. GRPO form, no division by the std). If all G get the same reward, every $A_i = 0$ and nothing is learned. |
+| **pass@k** | Whether at least one of k samples is right. For GRPO, a question with pass@k = 0 gives zero learning signal. |
 | **Rule of three** | If 0 of n tries fail, the 95% upper bound on the failure rate is about 3/n. |
 
 ---
@@ -263,9 +269,117 @@ Files: `bench.py case_text`, [runs/20261217-1804-bench-case-text](runs/20261217-
 **What it teaches.**
 - The simulation got the course rule right (0.33 predicted, 0.30 real) and was a little optimistic for Memento (0.90 vs 0.83).
 - The gap is the 2 Stagnant Role misses. The simulation assumes a shown rule is always applied correctly; the real executor sometimes slips. Whether a right case was shown for those 2 wasn't logged, so the cause is not checked.
+- **Update 2026-12-18 (E12):** now checked, and the guess above was wrong. E12 repeated the stream with logging of the shown cases. Memento again scored 25/30, again with 2 late Stagnant Role misses (steps 8 and 28), and both times the retriever showed **two Flight Risk cases** while Stagnant Role cases were in the bank. So it is a ranking error, not an executor slip: "Necesito el conteo de empleados con rol estancado" looks more like "…en riesgo de fuga" than like the Stagnant Role cases. The simulation missed it because its case texts were cleaner than real LLM plans.
 - The course rule's pattern is the mechanism from E3 at scale. Once Rising Star cases succeed, Q ranks them first for *every* question, so the other terms never see their own rule.
 
 Files: `real_stream.py`, [runs/20261217-1808-real-stream-30](runs/20261217-1808-real-stream-30/) (`series.csv` has every answer).
+
+
+## E10 · planner-pass-at-k (2026-12-18, real LLM)
+
+**Question.** Could we train the planner LLM itself with RL, as a harness adapter does, to learn the glossary? GRPO only learns from a group of samples where some pass and some fail. So: without memory, does the planner *ever* get it right if we sample it many times?
+
+**How.** The real planner + executor, no memory, temperature 1 (instead of 0) so the samples differ. 12 questions (4 per term) × 8 samples = 96 attempts. We count passes and how many different answers each question produced.
+
+**Result.** **0 passes out of 96.** The samples were varied, about 4.8 different answers per question, but never the company definition. Flight Risk gave 237 every time (`Attrition = TRUE`). 194 calls, US$0.033.
+
+**What it teaches.**
+- At cold start every GRPO group is all zeros, so every advantage is 0 and the gradient is exactly zero. RL on the model can't discover company jargon from a 0/1 reward. It needs the rule to appear *somewhere* first: in memory, in the prompt, or in examples.
+- This matches the blog: it drops tasks the base model never solves at an effort and keeps only 10% of them, because they carry no signal.
+- Memento works here because the evaluator's *feedback text* carries the rule. That is far more information than a single 0/1.
+
+Files: `passk.py`, [runs/20261218-0608-planner-pass-at-k](runs/20261218-0608-planner-pass-at-k/) (`per_question.txt`).
+
+## E11 · adapter-base-model (2026-12-18, local model)
+
+**Question.** We can't train LoRA weights on the hosted planner (gemini-3.1-flash-lite is an API). Could we use a small open model that runs on the laptop? And does it give GRPO any signal?
+
+**How.** `Qwen/Qwen2.5-Coder-0.5B-Instruct` (494M weights, Apache-2.0) on the Mac's GPU (MPS). It writes the SQL directly from the schema, the memory and the question. All 30 paraphrases, two memory conditions as in E4 ("none", and "right": a same-term failed case quoting the rule + one other-term success). Greedy answer + 8 samples at temperature 1.
+
+**Result.**
+
+| Memory | Greedy right | pass@8 (any of 8 right) | Samples right |
+|---|---|---|---|
+| none | 0/30 | 0/30 | 0% |
+| right | 0/30 | 7/30 | 2.9% |
+
+67 s for 540 answers.
+
+**What it teaches.**
+- Without memory: no signal, as in E10.
+- With the rule shown, the small model usually copies the *failed plan* of the case instead of the rule in its feedback (e.g. `WHERE YearsSinceLastPromotion > 5` for Stagnant Role).
+- The 7 questions where some sample passes are exactly what GRPO can learn from: "use the feedback's rule, not the failed plan". A harness adapter can only teach how to *use the harness*, not facts the harness never shows.
+
+Files: `adapter.py base`, [runs/20261218-0610-adapter-base-model](runs/20261218-0610-adapter-base-model/).
+
+## E12 · real-stream-approaches (2026-12-18, real LLM)
+
+**Question.** Other ways to get the glossary to the planner, compared on the same 30-question stream as E9:
+- **memento:** retrieval with cosine + Q, a repeat of E9, this time logging which cases were shown.
+- **glossary:** no memory; the whole glossary is in the planner's prompt. This is the ceiling for anything that "knows" the glossary, whether prompted or fine-tuned in.
+- **notes:** no retrieval; the planner sees every distinct rule the evaluator has quoted so far, a growing list of lessons. It is the simplest form of the reflection or prompt-optimization ideas (Reflexion, GEPA, DSPy).
+
+**Result.**
+
+| Mode | Right | Failures |
+|---|---|---|
+| glossary in prompt | **30/30** | none |
+| notes (all lessons) | **27/30** | the first question of each term (steps 1–3) |
+| memento (retrieval) | 25/30 | steps 1–3, plus steps 8 and 28 (Stagnant Role) |
+
+272 calls, US$0.028. memento's score repeats E9 exactly (25/30, same steps failing).
+
+**What it teaches.**
+- **Memento's 2 extra misses are retrieval errors.** Both times the top 2 were Flight Risk successes while Stagnant Role cases were in the bank. Cosine on real LLM plan text, plus a Q that favours successful cases, ranked "…en riesgo de fuga" above the Stagnant Role cases. The simulation (E7) missed this because its case texts were cleaner.
+- **Notes beat retrieval** on this task. Three terms make three short lessons, so the planner can read all of them and no ranking can go wrong. Retrieval only pays off when the lessons no longer fit in the prompt: many terms, or long feedback.
+- **The glossary in the prompt solves everything**, but it removes the learning the challenge asks for. Notes reach the same place after one failure per term.
+
+Files: `real_stream.py memento glossary notes`, [runs/20261218-0614-real-stream-approaches](runs/20261218-0614-real-stream-approaches/) (`series.csv` has the shown cases and SQL per step).
+
+## E13 · adapter-trl-attempt (2026-12-18, unit check)
+
+**Question.** Can we train the harness adapter with the blog's tooling (TRL's GRPO trainer + LoRA) on this laptop?
+
+**How.** TRL 1.20 `GRPOTrainer`, LoRA r = 16 on all linear layers, Dr. GRPO loss, no KL, the model from E11, memory = right. Tried 16 completions × 160 tokens per step, then 8 × 96 with gradient checkpointing.
+
+**Result.** **No step finished** in 7 minutes, either way. Profiling one step by hand:
+- generating 8 answers took 2.6 s and the forward pass 0.3 s;
+- **one backward pass took 70 s (float32) to 99 s (bf16)** on the M5 GPU;
+- loading the model took 175 s when free memory had dropped to 11%.
+
+**What it teaches.**
+- On this machine the cost is the backward pass, and memory is the binding limit.
+- Replaced TRL with a 40-line GRPO loop in `adapter.py`. It computes logits only for the answer tokens (the 151,936-word output layer was the memory hog). It also skips the backward pass when all 8 samples get the same reward, because that update is exactly zero. With a 2.9% sample pass rate, most steps then cost only the 2.6 s of generation.
+
+Files: [runs/20261218-0630-adapter-trl-attempt](runs/20261218-0630-adapter-trl-attempt/).
+
+## E14 · adapter-grpo-right-crash (2026-12-18, incident)
+
+**Question.** The Mac restarted during the 30-step GRPO run. Did our experiment cause it?
+
+**How.** We read the panic report (`/Library/Logs/DiagnosticReports/Retired/panic-full-2026-12-18-065644.0002.panic`), the reset report, `pmset -g log` and `last reboot`.
+
+**Result.**
+- Panic: *"Sleep transition timed out after 35 seconds while entering darkwake on way to sleep"*. Boot faults `wdog` (watchdog reset).
+- Timeline:
+  - 06:40: the run started.
+  - 06:51:40: the display turned off (10 min idle).
+  - about 06:53:40: the system tried to sleep, 1 minute later per `sleep 1`.
+  - 06:54:15: kernel panic.
+  - 06:56: the restart was logged.
+- Memory at the panic: **14 MB free**, 8.6 GB wired (GPU memory is wired), 4.2 GB compressed. Two python3.12 processes each mapped about 16 GB.
+- The training log was in `/private/tmp`, which a reboot clears. No step survived.
+
+**What it teaches.**
+- **Most likely yes.** The training held the GPU and nearly all memory. When macOS tried to sleep, it couldn't park everything within 35 s, and the watchdog restarted the machine. The report does not name the driver that blocked, so this is the most likely chain, not a proven one.
+- **Guards now in `adapter.py`, `guard()`, run before any GPU work:**
+  1. re-run under `caffeinate -i`, which blocks idle sleep until the job exits;
+  2. refuse to start below 6 GB free + inactive memory;
+  3. cap PyTorch's GPU memory at 50% (`torch.mps.set_per_process_memory_fraction`), so an overrun stops with an out-of-memory error instead of starving the system;
+  4. write progress to `runs/_adapters/progress-*.csv` after every step, outside `/private/tmp`.
+- Right after the restart, the free-memory check read 4.4 GB, so it refuses to run until other apps are closed.
+
+Files: [runs/20261218-0654-adapter-grpo-right-crash](runs/20261218-0654-adapter-grpo-right-crash/).
 
 ---
 
@@ -273,16 +387,20 @@ Files: `real_stream.py`, [runs/20261217-1808-real-stream-30](runs/20261217-1808-
 
 | Known (measured) | Not known |
 |---|---|
-| The planner copies the shown rule (18/18) and never finds it alone (0/18) | Why 2 real Stagnant Role answers failed with memory available |
+| The planner copies the shown rule (18/18) and never finds it alone (0/18, and 0/96 when sampled) | Whether a GRPO harness adapter on a small model learns to use the feedback (E14 crashed before any step) |
+| Memento's 2 late real misses are retrieval errors (E12) | Whether feedback-in-the-embedding (E8) fixes them on the real stream |
+| Lessons-in-prompt 27/30 > retrieval 25/30 > course rule 9/30; glossary in prompt 30/30 | Where notes stop fitting the prompt (how many terms) |
 | Our evaluator named the right term 36/36 | The course's LLM-judge error rate |
 | Cosine is within 0.012 of the oracle when the evaluator is right (simulated) | The best K; behaviour with many look-alike terms or hundreds of cases |
 | Looped transformer, replay and exploration don't beat cosine at 60 questions | Whether a learned Q pays off after thousands of questions |
 | The course's credit rule loses ~2 of 3 answers (simulated 0.30, real 0.30) | |
 
 **Next experiments that would teach the most:**
-1. Log which cases were shown in `real_stream.py`, to explain the 2 Stagnant Role misses.
-2. Measure the course's LLM judge the way E5 measured Jev.
-3. Add many look-alike glossary terms, so that similar stops meaning useful. That is the only setting where a learned ranking has room to win.
+1. ~~Log which cases were shown in `real_stream.py`~~: done in E12. They were retrieval errors.
+2. Embed question + plan + feedback (E8) and re-run the real stream, to see if it removes the 2 retrieval misses.
+3. Re-run the GRPO adapter with the E14 guards. Or, if the machine stays short of memory, run it on a free cloud GPU (Kaggle or Colab T4).
+4. Measure the course's LLM judge the way E5 measured Jev.
+5. Add many look-alike glossary terms, so that similar stops meaning useful. That is the only setting where a learned ranking has room to win.
 
 ## How to add a run
 

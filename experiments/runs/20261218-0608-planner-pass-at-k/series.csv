@@ -1,0 +1,97 @@
+term,question,sample,answer,pass
+Rising Star,¿Cuántos empleados son estrellas en ascenso?,0,144,False
+Rising Star,¿Cuántos empleados son estrellas en ascenso?,1,164,False
+Rising Star,¿Cuántos empleados son estrellas en ascenso?,2,47,False
+Rising Star,¿Cuántos empleados son estrellas en ascenso?,3,46,False
+Rising Star,¿Cuántos empleados son estrellas en ascenso?,4,47,False
+Rising Star,¿Cuántos empleados son estrellas en ascenso?,5,23,False
+Rising Star,¿Cuántos empleados son estrellas en ascenso?,6,23,False
+Rising Star,¿Cuántos empleados son estrellas en ascenso?,7,24,False
+Rising Star,Dame el número de estrellas en ascenso.,0,46,False
+Rising Star,Dame el número de estrellas en ascenso.,1,67,False
+Rising Star,Dame el número de estrellas en ascenso.,2,226,False
+Rising Star,Dame el número de estrellas en ascenso.,3,226,False
+Rising Star,Dame el número de estrellas en ascenso.,4,47,False
+Rising Star,Dame el número de estrellas en ascenso.,5,2,False
+Rising Star,Dame el número de estrellas en ascenso.,6,82,False
+Rising Star,Dame el número de estrellas en ascenso.,7,226,False
+Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,0,25,False
+Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,1,34,False
+Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,2,118,False
+Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,3,82,False
+Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,4,47,False
+Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,5,40,False
+Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,6,82,False
+Rising Star,¿Cuántas estrellas en ascenso tiene la empresa?,7,226,False
+Rising Star,Cuenta los empleados que son estrellas en ascenso.,0,132,False
+Rising Star,Cuenta los empleados que son estrellas en ascenso.,1,29,False
+Rising Star,Cuenta los empleados que son estrellas en ascenso.,2,67,False
+Rising Star,Cuenta los empleados que son estrellas en ascenso.,3,38,False
+Rising Star,Cuenta los empleados que son estrellas en ascenso.,4,67,False
+Rising Star,Cuenta los empleados que son estrellas en ascenso.,5,111,False
+Rising Star,Cuenta los empleados que son estrellas en ascenso.,6,46,False
+Rising Star,Cuenta los empleados que son estrellas en ascenso.,7,67,False
+Flight Risk,¿Cuántos empleados están en riesgo de fuga?,0,237,False
+Flight Risk,¿Cuántos empleados están en riesgo de fuga?,1,237,False
+Flight Risk,¿Cuántos empleados están en riesgo de fuga?,2,237,False
+Flight Risk,¿Cuántos empleados están en riesgo de fuga?,3,237,False
+Flight Risk,¿Cuántos empleados están en riesgo de fuga?,4,237,False
+Flight Risk,¿Cuántos empleados están en riesgo de fuga?,5,237,False
+Flight Risk,¿Cuántos empleados están en riesgo de fuga?,6,237,False
+Flight Risk,¿Cuántos empleados están en riesgo de fuga?,7,237,False
+Flight Risk,Dame el número de empleados con riesgo de fuga.,0,237,False
+Flight Risk,Dame el número de empleados con riesgo de fuga.,1,237,False
+Flight Risk,Dame el número de empleados con riesgo de fuga.,2,237,False
+Flight Risk,Dame el número de empleados con riesgo de fuga.,3,237,False
+Flight Risk,Dame el número de empleados con riesgo de fuga.,4,237,False
+Flight Risk,Dame el número de empleados con riesgo de fuga.,5,237,False
+Flight Risk,Dame el número de empleados con riesgo de fuga.,6,237,False
+Flight Risk,Dame el número de empleados con riesgo de fuga.,7,237,False
+Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,0,237,False
+Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,1,237,False
+Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,2,237,False
+Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,3,237,False
+Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,4,237,False
+Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,5,237,False
+Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,6,237,False
+Flight Risk,¿Cuántos empleados tienen riesgo de fuga?,7,237,False
+Flight Risk,Cuenta los empleados en riesgo de fuga.,0,237,False
+Flight Risk,Cuenta los empleados en riesgo de fuga.,1,237,False
+Flight Risk,Cuenta los empleados en riesgo de fuga.,2,237,False
+Flight Risk,Cuenta los empleados en riesgo de fuga.,3,237,False
+Flight Risk,Cuenta los empleados en riesgo de fuga.,4,237,False
+Flight Risk,Cuenta los empleados en riesgo de fuga.,5,237,False
+Flight Risk,Cuenta los empleados en riesgo de fuga.,6,237,False
+Flight Risk,Cuenta los empleados en riesgo de fuga.,7,237,False
+Stagnant Role,¿Cuántos empleados tienen un rol estancado?,0,34,False
+Stagnant Role,¿Cuántos empleados tienen un rol estancado?,1,193,False
+Stagnant Role,¿Cuántos empleados tienen un rol estancado?,2,15,False
+Stagnant Role,¿Cuántos empleados tienen un rol estancado?,3,83,False
+Stagnant Role,¿Cuántos empleados tienen un rol estancado?,4,64,False
+Stagnant Role,¿Cuántos empleados tienen un rol estancado?,5,417,False
+Stagnant Role,¿Cuántos empleados tienen un rol estancado?,6,237,False
+Stagnant Role,¿Cuántos empleados tienen un rol estancado?,7,304,False
+Stagnant Role,Cuenta los empleados en rol estancado.,0,200,False
+Stagnant Role,Cuenta los empleados en rol estancado.,1,193,False
+Stagnant Role,Cuenta los empleados en rol estancado.,2,19,False
+Stagnant Role,Cuenta los empleados en rol estancado.,3,244,False
+Stagnant Role,Cuenta los empleados en rol estancado.,4,230,False
+Stagnant Role,Cuenta los empleados en rol estancado.,5,64,False
+Stagnant Role,Cuenta los empleados en rol estancado.,6,34,False
+Stagnant Role,Cuenta los empleados en rol estancado.,7,244,False
+Stagnant Role,¿Cuántos empleados están estancados en su puesto?,0,34,False
+Stagnant Role,¿Cuántos empleados están estancados en su puesto?,1,200,False
+Stagnant Role,¿Cuántos empleados están estancados en su puesto?,2,19,False
+Stagnant Role,¿Cuántos empleados están estancados en su puesto?,3,339,False
+Stagnant Role,¿Cuántos empleados están estancados en su puesto?,4,558,False
+Stagnant Role,¿Cuántos empleados están estancados en su puesto?,5,230,False
+Stagnant Role,¿Cuántos empleados están estancados en su puesto?,6,34,False
+Stagnant Role,¿Cuántos empleados están estancados en su puesto?,7,200,False
+Stagnant Role,Dame el número de empleados con rol estancado.,0,64,False
+Stagnant Role,Dame el número de empleados con rol estancado.,1,200,False
+Stagnant Role,Dame el número de empleados con rol estancado.,2,176,False
+Stagnant Role,Dame el número de empleados con rol estancado.,3,26,False
+Stagnant Role,Dame el número de empleados con rol estancado.,4,15,False
+Stagnant Role,Dame el número de empleados con rol estancado.,5,193,False
+Stagnant Role,Dame el número de empleados con rol estancado.,6,144,False
+Stagnant Role,Dame el número de empleados con rol estancado.,7,308,False

@@ -11,3 +11,4 @@ __pycache__/
 
 data/
 experiments/runs/_embeddings.pt
+experiments/runs/_adapters/

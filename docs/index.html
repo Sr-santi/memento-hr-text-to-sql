@@ -19,7 +19,7 @@ html{scroll-padding-top:72px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
 .band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-h1,h2,h3{font-weight:800;line-height:1.05;margin:0 0 .5em}
+h1,h2,h3{font-weight:800;line-height:1.05;margin:0 0 .5em}h4{font-size:16px;font-weight:800;margin:0 0 .4em}
 h1{font-size:clamp(32px,4.6vw,52px)}h2{font-size:clamp(26px,3vw,36px)}h3{font-size:19px;line-height:1.2}
 p{max-width:68ch;margin:0 0 1em}
 code,pre{font-family:"Overpass Mono",ui-monospace,monospace;font-size:14px}
@@ -501,6 +501,21 @@ top_k = scored_cases[:k]</pre></div></li>
 <li><h3>Where the remaining errors are</h3><p>The first question about each term always fails: the planner had 0/18 without memory. 2 real answers went wrong with the rule shown. Neither is a ranking problem. Revisit the RL when the bank has many look-alike terms, or when the evaluator is an LLM judge.</p></li>
 </ol>
 
+<h3 style="margin-top:28px">Round 2 (2026-12-18): harness adapters and other ways to carry the glossary</h3>
+<div class="cols">
+<div>
+<h4>Same 30 real questions, four ways</h4>
+<div class="bars" id="bars-modes"></div>
+<p class="src">real-stream-approaches and real-stream-30, gemini-3.1-flash-lite, exact evaluator. Memento’s 2 late misses: the retriever showed 2 Flight Risk cases for a Stagnant Role question.</p>
+</div>
+<div>
+<h4>Harness adapter (LoRA + GRPO on the model)</h4>
+<p><strong>No signal at cold start.</strong> The real planner got 0 of 96 sampled answers right without memory, so every GRPO update would be zero. A 0.5B local model with the rule shown: 7 of 30 questions had some right sample, 2.9% of samples, which is enough to learn “use the feedback’s rule, not the failed plan”.</p>
+<p><strong>Compute-bound here.</strong> One backward pass took 70–99 s on the laptop GPU. During training, at 06:54 the Mac panicked trying to sleep with 14 MB of memory free. The script now blocks sleep, checks free memory and caps GPU memory before it runs.</p>
+</div>
+</div>
+<p class="note">Takeaway: with 3 terms, a list of every lesson learned so far beats retrieval and needs no training. Retrieval and a learned ranking only pay off once the lessons no longer fit in the prompt.</p>
+
 <h3 style="margin-top:28px">Experiment register</h3>
 <div class="scroll">
 <table class="stack" id="reg">
@@ -665,6 +680,7 @@ const pct = v => v.toFixed(2);
 bars("bars-sim", [["Cosine", .95], ["Notebook Q", .24, 1], ["Memento Q", .47], ["Cosine + Memento Q", .95]], pct, 1);
 bars("bars-err", [["0% errors", .95], ["10%", .87], ["20%", .81], ["30%", .74, 1]], pct, 1);
 bars("bars-cal", [["No cases", 0], ["Other terms only", 0], ["Right rule shown", 1, 1], ["Poisoned only", 0], ["Right + poisoned", .944]], pct, 1);
+bars("bars-modes", [["Glossary in prompt", 1], ["Lessons notes", .9, 1], ["Memento retrieval", 25 / 30], ["Course rule", .3]], pct, 1);
 bars("bars-real", [["Memento credit", 25 / 30, 1], ["Course rule", 9 / 30]], pct, 1);
 bars("bars-var", [["Oracle", 1], ["Cosine", .958], ["Cosine + MLP Q", .956], ["Cosine + looped tf", .961, 1], ["Looped tf, 1 pass", .955], ["MLP + replay", .876], ["MLP + exploration", .770], ["Looped tf alone", .412], ["Course rule", .302]], pct, 1);
 const REG = [
@@ -677,6 +693,11 @@ const REG = [
  ["2026-12-17", "bench-q-variants", "sim", "Looped tf, replay, exploration vs cosine", "e = 0.3: cosine 0.958, looped tf 0.961, replay 0.876, course 0.302"],
  ["2026-12-17", "bench-case-text", "sim", "Embed feedback with each case?", "Poisoned shown 0.187 → 0.092; success 0.958 → 0.972"],
  ["2026-12-17", "real-stream-30", "real", "Does the real agent match the bench?", "Memento 25/30, course 9/30"],
+ ["2026-12-18", "planner-pass-at-k", "real", "Without memory, does sampling ever pass?", "0/96: no GRPO signal at cold start"],
+ ["2026-12-18", "adapter-base-model", "real", "0.5B local model, with and without memory", "pass@8: none 0/30, rule shown 7/30"],
+ ["2026-12-18", "real-stream-approaches", "real", "Glossary in prompt, notes, Memento", "30/30, 27/30, 25/30"],
+ ["2026-12-18", "adapter-trl-attempt", "unit", "TRL GRPO on the laptop?", "No step in 7 min; backward 70–99 s"],
+ ["2026-12-18", "adapter-grpo-right-crash", "unit", "Why did the Mac restart?", "Sleep timeout panic with 14 MB free; guards added"],
 ];
 $("reg").tBodies[0].innerHTML = REG.map(r => "<tr>" + r.map((c, i) => `<td${i < 2 ? ' class="nw"' : ""}>${esc(c)}</td>`).join("") + "</tr>").join("");
 bars("bars-data", [["Rising Star (right)", 30, 1], ["Without Attrition = 'No'", 47], ["PerformanceRating = 4 only", 226]], v => String(v), 226);

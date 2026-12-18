@@ -1,0 +1,31 @@
+{
+ "id": "20261218-0614-real-stream-approaches",
+ "date": "2026-12-18 06:14",
+ "name": "real-stream-approaches",
+ "kind": "real",
+ "question": "Same 30-question stream: memento, glossary, notes. Which way of carrying the glossary works best?",
+ "config": {
+  "N": 30,
+  "seed": 0,
+  "modes": [
+   "memento",
+   "glossary",
+   "notes"
+  ],
+  "chat_model": "google/gemini-3.1-flash-lite",
+  "evaluator": "Jev + glossary SQL (exact)",
+  "K": 2,
+  "lr": 0.01
+ },
+ "metrics": {
+  "success glossary": 1.0,
+  "success memento": 0.833,
+  "success notes": 0.9,
+  "calls": 272,
+  "usd": 0.02765,
+  "seconds": 335.3
+ },
+ "notes": "glossary = the ceiling a model that knew the glossary (prompted or fine-tuned) could reach on this stream.",
+ "git": "5d84174",
+ "python": "3.12.3"
+}

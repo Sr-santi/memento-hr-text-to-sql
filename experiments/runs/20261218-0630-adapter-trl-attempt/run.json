@@ -1,0 +1,26 @@
+{
+ "id": "20261218-0630-adapter-trl-attempt",
+ "date": "2026-12-18 06:30",
+ "name": "adapter-trl-attempt",
+ "kind": "unit",
+ "question": "Can TRL's GRPOTrainer train a LoRA harness adapter on this laptop?",
+ "config": {
+  "library": "trl 1.20.0 GRPOTrainer + peft 0.22.0",
+  "model": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+  "device": "Apple M5, MPS, 17 GB unified memory",
+  "tries": [
+   "16 completions/step, 160 new tokens, bf16",
+   "8 completions/step, 96 new tokens, gradient checkpointing"
+  ]
+ },
+ "metrics": {
+  "steps_finished": 0,
+  "minutes_waited": "7 and 7",
+  "profile_generate_8_s": 2.6,
+  "profile_backward_s": "70 (fp32) to 99 (bf16)",
+  "model_load_s_under_memory_pressure": 175
+ },
+ "notes": "Stopped both: no step finished. Profiling showed generation is fast (2.6 s for 8 samples) but one LoRA backward pass on MPS takes 70-99 s, and loading slowed to 175 s when free memory fell to 11%. Replaced by a minimal on-policy GRPO loop in adapter.py that skips the backward pass when all 8 samples get the same reward (their update is exactly zero).",
+ "git": "5d84174",
+ "python": "3.12.3"
+}
