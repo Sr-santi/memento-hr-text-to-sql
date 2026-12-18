@@ -1,0 +1,87 @@
+{
+ "id": "20261218-0758-bench-test-fresh-seeds",
+ "date": "2026-12-18 07:58",
+ "name": "bench-test-fresh-seeds",
+ "kind": "sim",
+ "question": "Test set: do E7's results hold on fresh seeds that the learning-rate sweep (seeds 0-19) never saw?",
+ "config": {
+  "steps": 60,
+  "seeds": "1000-1039",
+  "K": 2,
+  "e": [
+   0.3
+  ],
+  "variants": {
+   "oracle": {
+    "model": null,
+    "score": "oracle"
+   },
+   "cosine": {
+    "model": null,
+    "score": "cos"
+   },
+   "mlp-notebook": {
+    "model": "mlp",
+    "score": "q",
+    "credit": "new",
+    "replay": 0
+   },
+   "mlp-memento": {
+    "model": "mlp",
+    "score": "cos+q",
+    "credit": "shown",
+    "replay": 0
+   },
+   "mlp-replay": {
+    "model": "mlp",
+    "score": "cos+q",
+    "credit": "shown",
+    "replay": 4
+   },
+   "mlp-replay-explore": {
+    "model": "mlp",
+    "score": "cos+q",
+    "credit": "shown",
+    "replay": 4,
+    "tau": 0.1
+   },
+   "loop-replay": {
+    "model": "loop",
+    "score": "cos+q",
+    "credit": "shown",
+    "replay": 4
+   },
+   "loop-only-replay": {
+    "model": "loop",
+    "score": "q",
+    "credit": "shown",
+    "replay": 4
+   }
+  },
+  "lr": {
+   "mlp": 0.01,
+   "loop": 0.001
+  },
+  "loop": "d=64, 4 heads, 4 loops",
+  "planner": {
+   "p_right": 1.0,
+   "p_mixed": 0.94,
+   "else": 0.0
+  },
+  "embedder": "paraphrase-multilingual-MiniLM-L12-v2"
+ },
+ "metrics": {
+  "late[e=0.3] cosine": "0.963 ± 0.022",
+  "late[e=0.3] loop-only-replay": "0.431 ± 0.074",
+  "late[e=0.3] loop-replay": "0.949 ± 0.026",
+  "late[e=0.3] loop-replay-1pass": "0.966 ± 0.016",
+  "late[e=0.3] mlp-memento": "0.960 ± 0.023",
+  "late[e=0.3] mlp-notebook": "0.340 ± 0.034",
+  "late[e=0.3] mlp-replay": "0.864 ± 0.038",
+  "late[e=0.3] mlp-replay-explore": "0.792 ± 0.039",
+  "late[e=0.3] oracle": "1.000 ± 0.000"
+ },
+ "notes": "Mean ± 95% CI over seeds. Full table in table.txt; per-step records in series.csv.",
+ "git": "f6460b5",
+ "python": "3.12.3"
+}

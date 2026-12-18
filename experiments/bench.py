@@ -9,6 +9,7 @@ Embeddings: paraphrase-multilingual-MiniLM-L12-v2 on the questions in questions.
     uv run python experiments/bench.py main    # all variants x e in {0, 0.1, 0.3}, 40 seeds
     uv run python experiments/bench.py check   # self-check
 """
+import os
 import sys
 import time
 from multiprocessing import Pool
@@ -196,7 +197,7 @@ def _job(args):
 
 def many(jobs):
     embeddings()
-    with Pool(8) as pool:
+    with Pool(int(os.environ.get("BENCH_PROCS", 8))) as pool:  # 3 is enough when memory is short (see E14)
         return pool.map(_job, jobs)
 
 
@@ -225,11 +226,11 @@ def sweep():
             series=summ, plots={"lr_sweep.png": fig})
 
 
-def main(seeds=40):
+def main(seeds=40, es=(0.0, 0.1, 0.3), first=0, name="bench-q-variants"):
     import matplotlib.pyplot as plt
-    es = (0.0, 0.1, 0.3)
-    res = many([(v, e, s, None, 4) for v in VARIANTS for e in es for s in range(seeds)]
-               + [("loop-replay", 0.3, s, None, 1) for s in range(seeds)])  # ablation: one pass instead of a loop
+    sd = range(first, first + seeds)
+    res = many([(v, e, s, None, 4) for v in VARIANTS for e in es for s in sd]
+               + [("loop-replay", 0.3, s, None, 1) for s in sd])  # ablation: one pass instead of a loop
     summ = pd.DataFrame([{"variant": v + ("-1pass" if lp == 1 else ""), "e": e, "seed": s, **m}
                          for v, e, s, _, lp, _, m in res])
     steps = pd.concat([df.assign(variant=v + ("-1pass" if lp == 1 else "")) for v, _, _, _, lp, df, _ in res])
@@ -252,8 +253,10 @@ def main(seeds=40):
     piv.plot.bar(ax=ax, color=["#bfe3ee", "#1d7fa3", "#0d1c24"]); ax.set_ylabel("success, last 20 questions"); ax.set_ylim(0, 1.05)
     ax.set_title("Late success by variant and evaluator error"); ax.tick_params(axis="x", rotation=25)
     metrics = {f"late[e={e}] {v}": ci(g.late) for (e, v), g in summ.groupby(["e", "variant"])}
-    log_run("bench-q-variants", "sim", "Does a looped-transformer Q-network, replay or exploration beat cosine retrieval?",
-            {"steps": STEPS, "seeds": seeds, "K": K, "e": list(es), "variants": VARIANTS, "lr": LR, "loop": "d=64, 4 heads, 4 loops",
+    question = ("Does a looped-transformer Q-network, replay or exploration beat cosine retrieval?" if first == 0 else
+                "Test set: do E7's results hold on fresh seeds that the learning-rate sweep (seeds 0-19) never saw?")
+    log_run(name, "sim", question,
+            {"steps": STEPS, "seeds": f"{first}-{first + seeds - 1}", "K": K, "e": list(es), "variants": VARIANTS, "lr": LR, "loop": "d=64, 4 heads, 4 loops",
              "planner": {"p_right": P_RIGHT, "p_mixed": P_MIXED, "else": 0.0}, "embedder": "paraphrase-multilingual-MiniLM-L12-v2"},
             metrics, "Mean ± 95% CI over seeds. Full table in table.txt; per-step records in series.csv.",
             series=summ, plots={"learning_curves.png": fig1, "late_success.png": fig2}, files={"table.txt": table.to_string()})
@@ -291,4 +294,6 @@ def case_text(seeds=40):
 
 
 if __name__ == "__main__":
-    {"sweep": sweep, "main": main, "check": check, "case_text": case_text}[sys.argv[1]]()
+    {"sweep": sweep, "main": main, "check": check, "case_text": case_text,
+     # test split: E6 tuned lr on seeds 0-19, E7 reported seeds 0-39; these seeds were never used for any choice
+     "test": lambda: main(es=(0.3,), first=1000, name="bench-test-fresh-seeds")}[sys.argv[1]]()

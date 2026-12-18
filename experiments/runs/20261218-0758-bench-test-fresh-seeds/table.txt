@@ -1,0 +1,11 @@
+                        success   late  poison_shown  recall_right  auc_useful_vs_poison  loss_late  ms_per_question  params
+e   variant                                                                                                                 
+0.3 cosine                0.887  0.962         0.185         0.968                 0.373        NaN            0.000       0
+    loop-only-replay      0.441  0.431         0.056         0.476                 0.600      0.597           39.760   99649
+    loop-replay           0.890  0.949         0.115         0.967                 0.552      0.565           40.257   99649
+    loop-replay-1pass     0.890  0.966         0.126         0.968                 0.523      0.543           12.495   99649
+    mlp-memento           0.881  0.960         0.182         0.961                 0.420      0.687            0.682  394241
+    mlp-notebook          0.304  0.340         0.095         0.331                 0.570      0.688            0.753  394241
+    mlp-replay            0.796  0.864         0.182         0.869                 0.452      0.569           15.671  394241
+    mlp-replay-explore    0.718  0.792         0.136         0.776                 0.493      0.548           14.320  394241
+    oracle                0.928  1.000         0.005         1.000                   NaN        NaN            0.000       0

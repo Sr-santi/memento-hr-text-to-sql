@@ -45,3 +45,31 @@ WRONG_RULE = {
     "Flight Risk": "Attrition = 'Yes'",
     "Stagnant Role": "YearsSinceLastPromotion > 5",
 }
+
+# ── Test-only material (adapter v2, 2026-12-18). Never shown during training or used for any choice. ──
+# Same 3 terms, different thresholds quoted in the feedback: does the model copy the rule it is shown,
+# or the rule it memorised in training? Counts on the HR CSV: Flight Risk 14 (was 6), Rising Star 59 (was 30),
+# Stagnant Role 162 (was 181), so copying the old rule fails.
+CHANGED_RULE = {
+    "Rising Star": "YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No'",
+    "Flight Risk": "PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1",
+    "Stagnant Role": "YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3",
+}
+# Terms the model never trained on: rule, wrong first attempt, 4 questions. Counts: 126, 328, 112.
+NEW_TERMS = {
+    "Burnout Risk": ("OverTime = 'Yes' AND WorkLifeBalance <= 2", "OverTime = 'Yes'", [
+        "¿Cuántos empleados están en riesgo de agotamiento?",
+        "Dame el número de empleados con riesgo de burnout.",
+        "Cuenta los empleados en riesgo de agotamiento.",
+        "¿Qué cantidad de empleados tiene riesgo de agotamiento?"]),
+    "Loyal Veteran": ("YearsAtCompany >= 10 AND Attrition = 'No'", "YearsAtCompany >= 10", [
+        "¿Cuántos veteranos leales hay en la empresa?",
+        "Dame el número de veteranos leales.",
+        "Cuenta los empleados que son veteranos leales.",
+        "¿Cuántos empleados califican como veteranos leales?"]),
+    "Underpaid Senior": ("JobLevel >= 3 AND MonthlyIncome < 10000", "MonthlyIncome < 5000", [
+        "¿Cuántos seniors mal pagados tenemos?",
+        "Dame el número de empleados senior mal pagados.",
+        "Cuenta los seniors mal pagados.",
+        "¿Qué cantidad de empleados son seniors mal pagados?"]),
+}

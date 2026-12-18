@@ -5,11 +5,12 @@ Dr. GRPO loss (no std scaling), no KL. Scaled down to a 0.5B open model on a lap
 The policy writes the SQL directly (planner and executor merged): it sees the schema, what memory shows, and the question.
 The verifier runs the SQL on DuckDB: reward 1 if the count equals the glossary count, else 0.
 Memory conditions (as in planner-calibration):  none = no cases | right = a same-term case whose feedback quotes the rule
-+ one other-term success.  Train on paraphrases 0-5 of each term, evaluate on the unseen paraphrases 6-9.
++ one other-term success.
+Splits (v2): train = paraphrases 0-5 per term, validation = 6-7 (picks the checkpoint), test = 8-9, plus two test-only
+sets: the same terms with changed thresholds, and 3 new terms (questions.py). Each prompt only quotes text from its split.
 
-    uv run python experiments/adapter.py base            # base model: greedy and pass@8, both conditions, all 30 questions
-    uv run python experiments/adapter.py train right 40  # GRPO with memory in the prompt, then evaluate
-    uv run python experiments/adapter.py train none 20   # GRPO at cold start (no memory), 20 steps, then evaluate
+    uv run python experiments/adapter.py base                # base model on every split and test set, greedy + pass@8
+    uv run python experiments/adapter.py train right 150 1   # GRPO with memory, 150 steps, seed 1; then test once
 """
 import os
 import re
@@ -23,7 +24,7 @@ import pandas as pd
 import torch
 
 sys.path.insert(0, str(Path(__file__).parent))
-from questions import QUESTIONS, WRONG_RULE
+from questions import CHANGED_RULE, NEW_TERMS, QUESTIONS, WRONG_RULE
 from track import log_run
 
 MODEL = "Qwen/Qwen2.5-Coder-0.5B-Instruct"
@@ -63,7 +64,6 @@ def guard():
 con = duckdb.connect(":memory:")
 con.execute(f"CREATE TABLE employees AS SELECT * FROM read_csv_auto('{ROOT / 'data' / 'hr_attrition.csv'}')")
 SCHEMA = ", ".join(f"{c} {t}" for c, t in con.execute("SELECT column_name, column_type FROM (DESCRIBE employees)").fetchall())
-TRUTH = {t: con.execute(f"SELECT COUNT(*) FROM employees WHERE {r}").fetchone()[0] for t, r in GLOSSARY.items()}
 SYSTEM = f"""You write one DuckDB SQL query over the table employees({SCHEMA}).
 Company jargon has exact definitions that you only know if a past case shows them.
 
@@ -73,19 +73,51 @@ Past cases, with the evaluator's feedback:
 If a past case's feedback gives a definition, use it exactly. Reply with the SQL only: no explanation, no code fences."""
 
 
-def case_text(term, kind, i):
-    q = QUESTIONS[term][6 + i % 4] if kind == "right" else QUESTIONS[term][i % 10]
-    if kind == "right":  # a failed attempt whose feedback quotes the rule (what the notebook stores)
-        return (f"[reward 0] Question: {q}\nPlan used:\n1. Count employees WHERE {WRONG_RULE[term]}\n"
-                f"Evaluator feedback: Wrong result. HR glossary: {term} = {GLOSSARY[term]}")
-    return (f"[reward 1] Question: {q}\nPlan used:\n1. Count employees WHERE {GLOSSARY[term]}\n"
-            f"Evaluator feedback: Correct. HR glossary: {term} = {GLOSSARY[term]}")
+# Splits over the 10 paraphrases per term (v2). E16 (commit d79d039) trained on 0-5 and tested on 6-9, but its memory cases
+# quoted paraphrases 6-9 during training, so that test was not clean. Now every prompt only uses text from its own split.
+SPLIT = {"train": range(0, 6), "val": range(6, 8), "test": range(8, 10)}
 
 
-def prompt(term, i, memory):
-    other = [t for t in TERMS if t != term][i % 2]
-    cases = "No past cases." if memory == "none" else case_text(term, "right", i) + "\n\n" + case_text(other, "ok", i)
-    return [{"role": "system", "content": SYSTEM.format(cases=cases)}, {"role": "user", "content": QUESTIONS[term][i]}]
+def case_text(term, q, rule, wrong=None):
+    if wrong:  # a failed attempt whose feedback quotes the rule (what the notebook stores)
+        return (f"[reward 0] Question: {q}\nPlan used:\n1. Count employees WHERE {wrong}\n"
+                f"Evaluator feedback: Wrong result. HR glossary: {term} = {rule}")
+    return (f"[reward 1] Question: {q}\nPlan used:\n1. Count employees WHERE {rule}\n"
+            f"Evaluator feedback: Correct. HR glossary: {term} = {rule}")
+
+
+def items(split, kind="orig"):
+    """One dict per question: the question, the rule that decides the reward, and the two memory cases' text.
+    orig = glossary rules | changed = same terms, test-only thresholds | new = test-only terms."""
+    out = []
+    if kind == "new":
+        for t, (rule, wrong, qs) in NEW_TERMS.items():
+            for j, q in enumerate(qs):
+                other = TERMS[j % 3]
+                out.append(dict(term=t, q=q, rule=rule, wrong=wrong, case_q=qs[(j + 1) % len(qs)],
+                                other=other, other_q=QUESTIONS[other][SPLIT["test"][j % 2]]))
+        return out
+    pool = list(SPLIT[split])
+    for t in TERMS:
+        for n, i in enumerate(pool):
+            other = [x for x in TERMS if x != t][i % 2]
+            out.append(dict(term=t, q=QUESTIONS[t][i], rule=(CHANGED_RULE if kind == "changed" else GLOSSARY)[t],
+                            wrong=WRONG_RULE[t], case_q=QUESTIONS[t][pool[(n + 1) % len(pool)]],
+                            other=other, other_q=QUESTIONS[other][i]))
+    return out
+
+
+def prompt(it, memory):
+    cases = ("No past cases." if memory == "none" else case_text(it["term"], it["case_q"], it["rule"], it["wrong"])
+             + "\n\n" + case_text(it["other"], it["other_q"], GLOSSARY[it["other"]]))
+    return [{"role": "system", "content": SYSTEM.format(cases=cases)}, {"role": "user", "content": it["q"]}]
+
+
+_truth = {}
+def truth(rule):
+    if rule not in _truth:
+        _truth[rule] = con.execute(f"SELECT COUNT(*) FROM employees WHERE {rule}").fetchone()[0]
+    return _truth[rule]
 
 
 def answer(sql):
@@ -99,26 +131,37 @@ def answer(sql):
     return len(df)
 
 
-def reward(completions, term, **_):  # TRL passes dataset columns as keyword lists
-    return [float(answer(c[0]["content"]) == TRUTH[t]) for c, t in zip(completions, term)]
-
-
-def evaluate(model, tok, memory, idx, k=8):
-    """greedy success and pass@k (temperature 1) per question."""
+def evaluate(model, tok, memory, its, k=8):
+    """greedy success and pass@k (temperature 1) per question; k=0 for greedy only."""
     rows = []
-    for t in TERMS:
-        for i in idx:
-            text = tok.apply_chat_template(prompt(t, i, memory), tokenize=False, add_generation_prompt=True)
-            enc = tok([text] * (k + 1), return_tensors="pt").to(DEVICE)
-            with torch.no_grad():
-                g = model.generate(**{k_: v[:1] for k_, v in enc.items()}, max_new_tokens=160, do_sample=False, pad_token_id=tok.eos_token_id)
+    for it in its:
+        text = tok.apply_chat_template(prompt(it, memory), tokenize=False, add_generation_prompt=True)
+        enc = tok([text] * (k + 1), return_tensors="pt").to(DEVICE)
+        n = enc["input_ids"].shape[1]
+        with torch.no_grad():
+            g = model.generate(**{k_: v[:1] for k_, v in enc.items()}, max_new_tokens=160, do_sample=False, pad_token_id=tok.eos_token_id)
+            outs = tok.batch_decode(g[:, n:], skip_special_tokens=True)
+            if k:
                 s = model.generate(**{k_: v[1:] for k_, v in enc.items()}, max_new_tokens=160, do_sample=True, temperature=1.0, pad_token_id=tok.eos_token_id)
-            n = enc["input_ids"].shape[1]
-            outs = tok.batch_decode(g[:, n:], skip_special_tokens=True) + tok.batch_decode(s[:, n:], skip_special_tokens=True)
-            ok = [answer(o) == TRUTH[t] for o in outs]
-            rows.append({"term": t, "i": i, "memory": memory, "greedy": ok[0], "pass_at_k": any(ok[1:]),
-                         "sample_rate": sum(ok[1:]) / k, "greedy_sql": outs[0][:300]})
+                outs += tok.batch_decode(s[:, n:], skip_special_tokens=True)
+        ok = [answer(o) == truth(it["rule"]) for o in outs]
+        rows.append({"term": it["term"], "question": it["q"], "memory": memory, "greedy": ok[0],
+                     "pass_at_k": any(ok[1:]) if k else None, "sample_rate": sum(ok[1:]) / k if k else None,
+                     "greedy_sql": outs[0][:300]})
     return pd.DataFrame(rows)
+
+
+TEST_SETS = [("train", "orig", "right"), ("val", "orig", "right"), ("test", "orig", "right"), ("test", "orig", "none"),
+             ("test", "changed", "right"), ("test", "new", "right")]
+
+
+def evaluate_all(model, tok):
+    return pd.concat([evaluate(model, tok, mem, items(sp, kind)).assign(split=sp, rules=kind)
+                      for sp, kind, mem in TEST_SETS])
+
+
+def table(ev):
+    return ev.groupby(["split", "rules", "memory"], sort=False)[["greedy", "pass_at_k", "sample_rate"]].mean().round(3)
 
 
 def load(adapter=None):
@@ -140,17 +183,17 @@ def base():
     OUT.mkdir(parents=True, exist_ok=True)
     model, tok = load()
     t0 = time.perf_counter()
-    df = pd.concat([evaluate(model, tok, m, range(10)) for m in ("none", "right")])
-    s = summary(df)
+    ev = evaluate_all(model, tok)
+    s = table(ev)
     print(s, f"\n{time.perf_counter() - t0:.0f}s")
-    log_run("adapter-base-model", "real", f"Before training: how often does {MODEL} pass, with and without memory?",
-            {"model": MODEL, "device": DEVICE, "hardware": HARDWARE, "k": 8, "questions": 30, "max_new_tokens": 160, "policy": "writes SQL directly"},
-            {f"{m} {c}": s.loc[m, c] for m in s.index for c in s.columns} | {"seconds": round(time.perf_counter() - t0)},
-            "pass@8 = 0 for a question means GRPO gets no advantage on it. The share with 0 < rate < 1 is what GRPO can learn from.",
-            series=df)
+    log_run("adapter-v2-base", "real", f"Before training, on the v2 splits: how often does {MODEL} pass?",
+            {"model": MODEL, "device": DEVICE, "hardware": HARDWARE, "k": 8, "max_new_tokens": 160, "splits": {k: list(v) for k, v in SPLIT.items()},
+             "test_sets": TEST_SETS},
+            {f"{sp}/{kd}/{m} {c}": s.loc[(sp, kd, m), c] for sp, kd, m in s.index for c in s.columns} | {"seconds": round(time.perf_counter() - t0)},
+            "Baseline for adapter-v2-grpo-seed*. Same prompts and test sets.", series=ev)
 
 
-def train(memory, steps=40, G=8, lr=1e-4):
+def train(memory, steps=150, seed=1, G=8, lr=1e-4, val_every=25):
     """Minimal on-policy GRPO (Dr. GRPO form): per step, one training question, G samples at temperature 1,
     advantage A_i = r_i - mean(r), one gradient step on -sum_i A_i * log p(y_i) / (G * max_tokens).
     With one update per batch of samples the PPO ratio is 1, so clipping never acts and is left out.
@@ -160,23 +203,24 @@ def train(memory, steps=40, G=8, lr=1e-4):
     OUT.mkdir(parents=True, exist_ok=True)
     from peft import LoraConfig, get_peft_model
     from transformers import AutoModelForCausalLM, AutoTokenizer
-    out = OUT / f"lora-{memory}"
-    torch.manual_seed(28)
+    out = OUT / f"lora-v2-{memory}-seed{seed}"
+    torch.manual_seed(seed)
     tok = AutoTokenizer.from_pretrained(MODEL, padding_side="left")
     model = AutoModelForCausalLM.from_pretrained(MODEL, dtype=torch.float32).to(DEVICE)
     model = get_peft_model(model, LoraConfig(r=16, lora_alpha=32, lora_dropout=0.0, target_modules="all-linear", task_type="CAUSAL_LM"))
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=lr)
-    rng, data, log, t0 = random.Random(28), [(t, i) for t in TERMS for i in range(6)], [], time.perf_counter()
+    rng, data, log, t0 = random.Random(seed), items("train"), [], time.perf_counter()
+    val, best = [], (-1.0, 0, None)  # (val greedy, step, LoRA weights): early stopping on the validation split only
     for step in range(1, steps + 1):
-        t, i = rng.choice(data)
-        enc = tok([tok.apply_chat_template(prompt(t, i, memory), tokenize=False, add_generation_prompt=True)] * G,
+        it = rng.choice(data)
+        enc = tok([tok.apply_chat_template(prompt(it, memory), tokenize=False, add_generation_prompt=True)] * G,
                   return_tensors="pt").to(DEVICE)
         n = enc["input_ids"].shape[1]
         model.eval()
         with torch.no_grad():
             seq = model.generate(**enc, max_new_tokens=96, do_sample=True, temperature=1.0, pad_token_id=tok.eos_token_id)
         comp = seq[:, n:]
-        r = torch.tensor([float(answer(c) == TRUTH[t]) for c in tok.batch_decode(comp, skip_special_tokens=True)])
+        r = torch.tensor([float(answer(c) == truth(it["rule"])) for c in tok.batch_decode(comp, skip_special_tokens=True)])
         adv = (r - r.mean()).to(DEVICE)
         loss = 0.0
         if adv.abs().sum() > 0:  # all pass or all fail: every advantage is 0, the update would be exactly zero
@@ -188,35 +232,48 @@ def train(memory, steps=40, G=8, lr=1e-4):
             l = -(adv[:, None] * logp * mask).sum() / (G * 96)
             opt.zero_grad(); l.backward(); opt.step()
             loss = l.item()
-        log.append({"step": step, "term": t, "i": i, "reward": r.mean().item(), "updated": bool(adv.abs().sum() > 0),
-                    "loss": loss, "seconds": time.perf_counter() - t0})
+        log.append({"step": step, "term": it["term"], "question": it["q"], "reward": r.mean().item(),
+                    "updated": bool(adv.abs().sum() > 0), "loss": loss, "seconds": time.perf_counter() - t0})
         print(log[-1], flush=True)
-        pd.DataFrame(log).to_csv(OUT / f"progress-{memory}.csv", index=False)  # survives a crash
+        if step % val_every == 0 or step == steps:
+            model.eval()
+            v = evaluate(model, tok, memory, items("val"), k=0).greedy.mean()
+            val.append({"step": step, "val_greedy": v})
+            print("val", val[-1], flush=True)
+            if v > best[0]:  # strictly better: ties keep the earlier step
+                best = (v, step, {n: p.detach().clone() for n, p in model.named_parameters() if p.requires_grad})
+        pd.DataFrame(log).to_csv(OUT / f"progress-v2-{memory}-seed{seed}.csv", index=False)  # survives a crash
     secs = time.perf_counter() - t0
+    with torch.no_grad():  # restore the checkpoint the validation split picked
+        for n, p in model.named_parameters():
+            if n in best[2]:
+                p.copy_(best[2][n])
     model.save_pretrained(out)
-    log = pd.DataFrame(log)
+    log, val = pd.DataFrame(log), pd.DataFrame(val)
     model.eval()
-    ev = pd.concat([evaluate(model, tok, m, range(6, 10)).assign(split="held-out") for m in ("none", "right")]
-                   + [evaluate(model, tok, m, range(6)).assign(split="train") for m in ("none", "right")])
-    s = ev.groupby(["split", "memory"])[["greedy", "pass_at_k", "sample_rate"]].mean().round(3)
+    ev = evaluate_all(model, tok)  # the test split is touched once, here
+    s = table(ev)
     print(s)
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(6, 3))
     ax.plot(log.step, log.reward, "o", ms=3, color="#d6127e", alpha=.5, label="per step")
-    ax.plot(log.step, log.reward.rolling(10, min_periods=1).mean(), color="#0d1c24", label="rolling 10")
+    ax.plot(log.step, log.reward.rolling(10, min_periods=1).mean(), color="#0d1c24", label="train reward, rolling 10")
+    ax.plot(val.step, val.val_greedy, "s-", color="#257de0", label="validation greedy")
+    ax.axvline(best[1], color="#6b6b6b", ls="--", lw=1)
     ax.set_ylim(-0.05, 1.05); ax.set_xlabel("GRPO step (1 question x 8 samples)"); ax.set_ylabel("share of samples right")
-    ax.set_title(f"Harness adapter training, memory = {memory}"); ax.legend()
-    log_run(f"adapter-grpo-{memory}", "real", f"Harness adapter: does GRPO + LoRA on {MODEL} learn the task (memory = {memory})?",
-            {"model": MODEL, "device": DEVICE, "hardware": HARDWARE, "train_questions": "paraphrases 0-5 per term (18)", "eval": "held-out 6-9 (12) and train (18)",
+    ax.set_title(f"Adapter v2, memory = {memory}, seed {seed} (dashed = checkpoint kept)", fontsize=10); ax.legend(fontsize=8)
+    log_run(f"adapter-v2-grpo-seed{seed}", "real", f"Harness adapter on clean splits: does it read the rule it is shown, also for changed rules and new terms? (seed {seed})",
+            {"model": MODEL, "device": DEVICE, "hardware": HARDWARE, "seed": seed, "splits": {k: list(v) for k, v in SPLIT.items()},
+             "test_sets": TEST_SETS, "val_every": val_every, "checkpoint": "best validation greedy, earliest on ties",
              "memory_in_training": memory, "steps": steps, "group": G, "lr": lr, "optimizer": "AdamW",
              "lora": "r 16, alpha 32, all linear", "loss": "Dr. GRPO, on-policy, 1 update per group, no KL",
              "max_new_tokens": 96, "temperature": 1.0, "dtype": "float32"},
             {f"{sp}/{m} {c}": s.loc[(sp, m), c] for sp, m in s.index for c in s.columns}
-            | {"train_minutes": round(secs / 60, 1), "steps_with_signal": int(log.updated.sum()),
+            | {"train_minutes": round(secs / 60, 1), "steps_with_signal": int(log.updated.sum()), "best_step": best[1], "best_val": best[0],
                "reward_first10": round(log.reward.head(10).mean(), 3), "reward_last10": round(log.reward.tail(10).mean(), 3)},
-            "Base model before training: run adapter-base-model. LoRA weights in runs/_adapters (git-ignored).",
-            series=log, plots={"reward.png": fig}, files={"eval.csv": ev.to_csv(index=False)})
+            "Base model before training: run adapter-v2-base. LoRA weights in runs/_adapters (git-ignored).",
+            series=log, plots={"reward.png": fig}, files={"eval.csv": ev.to_csv(index=False), "val.csv": val.to_csv(index=False)})
 
 
 if __name__ == "__main__":
-    {"base": base, "train": lambda: train(sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 40)}[sys.argv[1]]()
+    {"base": base, "train": lambda: train(sys.argv[2], *map(int, sys.argv[3:5]))}[sys.argv[1]]()
