@@ -195,3 +195,39 @@ uvx --from huggingface_hub hf jobs uv run --flavor t4-small --timeout 75m -e GIT
     -v ./experiments:/code -v hf://buckets/<user>/memento-hr-runs:/out experiments/hf_job.py 150 1 2 3
 uvx --from huggingface_hub hf buckets sync hf://buckets/<user>/memento-hr-runs /tmp/runs && uv run python experiments/hf_pull.py /tmp/runs
 ```
+
+## References
+
+**Brief**
+
+1. *Reto V: NLP (BBVA)*, NLP Avanzado course brief (PDF, not in this repo).
+
+**Agent and learning**
+
+2. Zhou et al., 2025. [Memento: Fine-tuning LLM Agents without Fine-tuning LLMs](https://arxiv.org/abs/2508.16153). The case bank + Q-network retriever this project follows.
+3. Kingma & Ba, 2014. [Adam: A Method for Stochastic Optimization](https://arxiv.org/abs/1412.6980). The Q-network's optimizer.
+4. Mnih et al., 2015. [Human-level control through deep reinforcement learning](https://www.nature.com/articles/nature14236) (DQN). Experience replay.
+5. Kool et al., 2019. [The Gumbel-Top-k Trick for Sampling Sequences Without Replacement](https://arxiv.org/abs/1903.06059). Exploration when picking cases.
+6. Giannou et al., 2023. [Looped Transformers as Programmable Computers](https://arxiv.org/abs/2301.13196). Looped Q-network.
+7. Yang et al., 2023. [Looped Transformers are Better at Learning Learning Algorithms](https://arxiv.org/abs/2311.12424). Looped Q-network.
+
+**Harness adapter**
+
+8. Hugging Face, 2026-12-18. [Harness adapters](https://huggingface.co/blog/qwen4-harness-adapters). The recipe the adapter runs follow.
+9. Hu et al., 2021. [LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685).
+10. Shao et al., 2024. [DeepSeekMath](https://arxiv.org/abs/2402.03300). Introduces GRPO.
+11. Liu et al., 2025. [Understanding R1-Zero-Like Training: A Critical Perspective](https://arxiv.org/abs/2503.20783). Dr. GRPO, the loss used here.
+
+**Statistics**
+
+12. Wilson, 1927. Probable inference, the law of succession, and statistical inference. *JASA* 22: 209–212. The 95% interval for % right.
+13. Hanley & Lippman-Hand, 1983. If nothing goes wrong, is everything all right? *JAMA* 249: 1743–1745. The rule of three.
+14. Efron, 1979. Bootstrap methods: another look at the jackknife. *Annals of Statistics* 7: 1–26. The paired bootstrap behind "tied" / "below".
+
+**Models, data and tools**
+
+15. LLM: `google/gemini-3.1-flash-lite` via [OpenRouter](https://openrouter.ai).
+16. Embeddings: [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
+17. Small model: [Qwen2.5-Coder-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct).
+18. HR data: the CSV from the [female_male_salary_dep](https://huggingface.co/spaces/Zhibekaa/female_male_salary_dep) Hugging Face Space, loaded by the notebook.
+19. [DuckDB](https://duckdb.org), [Hugging Face Jobs](https://huggingface.co/docs/huggingface_hub/guides/jobs), [D2](https://d2lang.com), [Lean 4](https://lean-lang.org).
