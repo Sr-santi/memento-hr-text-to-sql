@@ -164,6 +164,10 @@ def table(ev):
     return ev.groupby(["split", "rules", "memory"], sort=False)[["greedy", "pass_at_k", "sample_rate"]].mean().round(3)
 
 
+def metrics_of(s):
+    return {f"{sp}/{kd}/{m} {c}": s.loc[(sp, kd, m), c] for sp, kd, m in s.index for c in s.columns}
+
+
 def load(adapter=None):
     from transformers import AutoModelForCausalLM, AutoTokenizer
     tok = AutoTokenizer.from_pretrained(MODEL, padding_side="left")
@@ -189,7 +193,7 @@ def base():
     log_run("adapter-v2-base", "real", f"Before training, on the v2 splits: how often does {MODEL} pass?",
             {"model": MODEL, "device": DEVICE, "hardware": HARDWARE, "k": 8, "max_new_tokens": 160, "splits": {k: list(v) for k, v in SPLIT.items()},
              "test_sets": TEST_SETS},
-            {f"{sp}/{kd}/{m} {c}": s.loc[(sp, kd, m), c] for sp, kd, m in s.index for c in s.columns} | {"seconds": round(time.perf_counter() - t0)},
+            metrics_of(s) | {"seconds": round(time.perf_counter() - t0)},
             "Baseline for adapter-v2-grpo-seed*. Same prompts and test sets.", series=ev)
 
 
@@ -268,12 +272,26 @@ def train(memory, steps=150, seed=1, G=8, lr=1e-4, val_every=25):
              "memory_in_training": memory, "steps": steps, "group": G, "lr": lr, "optimizer": "AdamW",
              "lora": "r 16, alpha 32, all linear", "loss": "Dr. GRPO, on-policy, 1 update per group, no KL",
              "max_new_tokens": 96, "temperature": 1.0, "dtype": "float32"},
-            {f"{sp}/{m} {c}": s.loc[(sp, m), c] for sp, m in s.index for c in s.columns}
+            metrics_of(s)
             | {"train_minutes": round(secs / 60, 1), "steps_with_signal": int(log.updated.sum()), "best_step": best[1], "best_val": best[0],
                "reward_first10": round(log.reward.head(10).mean(), 3), "reward_last10": round(log.reward.tail(10).mean(), 3)},
             "Base model before training: run adapter-v2-base. LoRA weights in runs/_adapters (git-ignored).",
             series=log, plots={"reward.png": fig}, files={"eval.csv": ev.to_csv(index=False), "val.csv": val.to_csv(index=False)})
 
 
+def check():
+    """No prompt quotes a question from another split; changed rules give counts the old rules do not."""
+    pools = {sp: {QUESTIONS[t][i] for t in TERMS for i in r} for sp, r in SPLIT.items()}
+    for sp, kind, mem in TEST_SETS:
+        for it in items(sp, kind):
+            text = str(prompt(it, "right"))
+            assert not any(q in text for o, qs in pools.items() if o != sp for q in qs), (sp, kind, it["q"])
+    assert all(truth(CHANGED_RULE[t]) != truth(GLOSSARY[t]) for t in TERMS)
+    fake = pd.concat([pd.DataFrame({"greedy": [True], "pass_at_k": [True], "sample_rate": [1.0]}).assign(split=sp, rules=kd, memory=m)
+                      for sp, kd, m in TEST_SETS])
+    assert len(metrics_of(table(fake))) == 3 * len(TEST_SETS)  # the metrics line that broke seed 1 of the first v2 job
+    print("check ok:", {f"{sp}/{kind}": len(items(sp, kind)) for sp, kind, _ in TEST_SETS})
+
+
 if __name__ == "__main__":
-    {"base": base, "train": lambda: train(sys.argv[2], *map(int, sys.argv[3:5]))}[sys.argv[1]]()
+    {"check": check, "base": base, "train": lambda: train(sys.argv[2], *map(int, sys.argv[3:5]))}[sys.argv[1]]()

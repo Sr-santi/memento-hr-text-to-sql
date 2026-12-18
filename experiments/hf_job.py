@@ -11,6 +11,7 @@ so partial results survive. Locally, `hf_pull.py` merges them back into the regi
     hf jobs uv run --flavor t4-small --timeout 75m -e GIT_COMMIT=$(git rev-parse --short HEAD) \
         -v ./experiments:/code -v hf://buckets/USER/memento-hr-runs:/out experiments/hf_job.py 150 1 2 3
 """
+import os
 import shutil
 import subprocess
 import sys
@@ -28,8 +29,11 @@ shutil.copytree(CODE, WORK / "experiments", ignore=shutil.ignore_patterns("runs"
 urllib.request.urlretrieve(CSV_URL, WORK / "data" / "hr_attrition.csv")
 subprocess.run(["nvidia-smi"], check=False)
 
-for args in [["base"]] + [["train", "right", steps, seed] for seed in seeds]:
-    subprocess.run([sys.executable, "experiments/adapter.py", *args], cwd=WORK, check=True)
+failed = []
+for args in [["base"]] * (not os.environ.get("SKIP_BASE")) + [["train", "right", steps, seed] for seed in seeds]:
+    if subprocess.run([sys.executable, "experiments/adapter.py", *args], cwd=WORK).returncode:
+        failed.append(args)  # keep going: the other seeds and whatever this one saved still get copied
     shutil.copytree(WORK / "experiments" / "runs", OUT / "runs", dirs_exist_ok=True)
     shutil.copy(WORK / "experiments" / "registry.jsonl", OUT / "registry.jsonl")
     print("saved to /out after", args, flush=True)
+sys.exit(f"failed: {failed}" if failed else 0)

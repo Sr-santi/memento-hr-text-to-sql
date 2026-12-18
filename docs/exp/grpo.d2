@@ -1,0 +1,41 @@
+# One GRPO step of the harness adapter (adapter.py train, v2).
+# Source: challenge_5/experiments/adapter.py at commit c7050bf, 2026-12-18. Proofs: docs/Memento.lean (GRPO section).
+vars: {d2-config: {layout-engine: elk; theme: 0; pad: 24}}
+style.fill: "#fbfbf2"
+
+classes: {
+  step: {width: 300; height: 120; style: {font-size: 21; border-radius: 10; stroke-width: 2; fill: "#ffffff"; stroke: "#0d1c24"}}
+  model: {width: 300; height: 120; style: {font-size: 21; border-radius: 10; stroke-width: 2; fill: "#bfe3ee"; stroke: "#0d1c24"}}
+  learn: {width: 300; height: 120; style: {font-size: 21; border-radius: 10; stroke-width: 2; fill: "#fde7f1"; stroke: "#d6127e"}}
+  gate: {shape: diamond; width: 300; height: 150; style: {font-size: 20; stroke-width: 2; fill: "#fff6d6"; stroke: "#a8551b"}}
+}
+
+flow: "" {
+  grid-rows: 2
+  grid-columns: 4
+  horizontal-gap: 100
+  vertical-gap: 130
+  style: {fill: transparent; stroke: transparent}
+  q: "1 · Training question\n1 of 18 (paraphrases 0-5)\n+ memory: 2 past cases" {class: step}
+  pol: "2 · Policy\nQwen2.5-Coder-0.5B (frozen)\n+ LoRA r = 16 (trained)" {class: model}
+  smp: "3 · Sample G = 8 SQL\ntemperature 1\n≤ 96 new tokens" {class: model}
+  ver: "4 · Verifier (DuckDB)\nr_i = 1 if count = truth\nelse 0" {class: step}
+  opt: "8 · AdamW, lr 1e-4\nonly LoRA weights move" {class: learn}
+  loss: "7 · Loss (Dr. GRPO)\n−Σ A_i · log p(y_i)\n÷ (G · 96)" {class: learn}
+  gate: "6 · All 8 rewards\nequal?" {class: gate}
+  adv: "5 · Advantage\nA_i = r_i − mean(r)" {class: learn}
+}
+flow.q -> flow.pol: prompt
+flow.pol -> flow.smp
+flow.smp -> flow.ver: 8 SQL
+flow.ver -> flow.adv: "r_1 … r_8" {style.stroke: "#d6127e"}
+flow.adv -> flow.gate
+flow.gate -> flow.loss: no {style.stroke: "#d6127e"}
+flow.loss -> flow.opt: gradient {style.stroke: "#d6127e"}
+flow.opt -> flow.pol: new LoRA {style: {stroke: "#d6127e"; stroke-dash: 4}}
+
+skip: "yes → every A_i = 0, so the update is exactly 0: skip it\n(Lean: adv_equal_rewards, zero_update). 172 of E16's 200 steps." {
+  shape: text
+  near: bottom-center
+  style: {font-size: 20; italic: true}
+}

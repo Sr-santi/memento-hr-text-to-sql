@@ -32,6 +32,88 @@ Second round (2026-12-18), prompted by Hugging Face's [harness adapters](https:/
 | **pass@k** | Whether at least one of k samples is right. For GRPO, a question with pass@k = 0 gives zero learning signal. |
 | **Rule of three** | If 0 of n tries fail, the 95% upper bound on the failure rate is about 3/n. |
 
+
+## How we test: data, splits and accuracy
+
+![](overview.png)
+
+**What the "dataset" is.** The HR CSV (1,470 employees) is the *database* the SQL runs on. No model learns from its rows, and every answer is a count over the whole table, so splitting the rows into train and test would mean nothing. What models learn from are **questions**: 3 glossary terms × 10 Spanish paraphrases (`questions.py`), and, in the bench, random **streams** of them driven by a **seed**. So the splits are over questions and seeds.
+
+**Accuracy.** An answer is right when the count its SQL returns equals the count of the glossary rule. No partial credit:
+
+$$\text{acc} = \frac{1}{n}\sum_{j=1}^{n} \mathbb{1}\left[\hat y_j = y_j\right]$$
+
+- $n$: number of questions asked;
+- $\hat y_j$: the count returned by the model's SQL for question $j$;
+- $y_j$: the count of the glossary rule (Flight Risk 6, Rising Star 30, Stagnant Role 181);
+- $\mathbb{1}[\cdot]$: 1 if true, 0 if false.
+
+*Greedy* accuracy uses the model's single most likely answer. *pass@8* is the share of questions where at least one of 8 random samples is right. *Sample rate* is the share of all samples that are right.
+
+**How sure is a small number?** With few questions we report a 95% Wilson interval:
+
+$$\frac{\hat p + \frac{z^2}{2n} \pm z\sqrt{\frac{\hat p(1-\hat p)}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}, \qquad z = 1.96$$
+
+where $\hat p$ is the measured accuracy and $n$ the number of questions. It stays inside [0, 1] and is honest at 0/n and n/n, where the usual $\hat p \pm 1.96\sqrt{\hat p(1-\hat p)/n}$ collapses to a width of zero.
+
+| Result | Right | Accuracy | 95% interval |
+|---|---|---|---|
+| E5 Jev names the term | 36/36 | 100% | 90%–100% |
+| E4 planner, right rule shown | 18/18 | 100% | 82%–100% |
+| E4 planner, right + poisoned shown | 17/18 | 94% | 74%–99% |
+| E9 Memento, real stream | 25/30 | 83% | 66%–93% |
+| E9 course rule, real stream | 9/30 | 30% | 17%–48% |
+| E12 glossary in prompt | 30/30 | 100% | 89%–100% |
+| E12 lessons notes | 27/30 | 90% | 74%–97% |
+| E10 sampled answers without memory | 0/96 | 0% | 0%–4% |
+| E16 "held-out", rule shown, after training | 12/12 | 100% | 76%–100% |
+
+**Which data each run learned from, chose with, and was scored on.** We audited every run for this (2026-12-18). Two runs had a leak, and both now have a clean re-test.
+
+| Run | What learns | Learns from | Choices made on | Scored on | Clean? |
+|---|---|---|---|---|---|
+| E4, E5, E10, E11, E15 | nothing (evaluation only) | – | – | fixed question sets | yes |
+| E9, E12 real streams | memory, online | each answered question, *after* it is scored | nothing | the same stream, answer first, learn after (test-then-train) | yes |
+| E6 → E7 bench | Q-network, online | test-then-train inside each stream | learning rate, on seeds 0–19 (E6) | seeds 0–39 (E7) | **no**: 20 of the 40 test seeds chose the learning rate. Re-tested on seeds 1000–1039 in E17 |
+| E16 adapter | LoRA weights | paraphrases 0–5 | nothing (steps and lr fixed in advance) | paraphrases 6–9 | **no**: training prompts quoted paraphrases 6–9 inside the memory cases, and test used the same 3 rules. Re-done in E18–E19 |
+| E18–E19 adapter v2 | LoRA weights | paraphrases 0–5 | checkpoint, on paraphrases 6–7 | paraphrases 8–9, changed rules, new terms | yes; `adapter.py check` asserts no prompt quotes another split |
+
+![](../docs/exp/splits.png)
+
+## Formal results
+
+Proved in Lean 4 (`docs/Memento.lean`, checked with `lean docs/Memento.lean`, no Mathlib), or derived by hand where real numbers are needed.
+
+**1. Retrieval ignores the Q-network while the bank is small** (`retrieval_ignores_scores`). If the bank holds $|B| \le K$ cases, the top $K$ by any score is the whole bank. So no Q-network can change what the planner sees until the bank holds more than $K = 2$ cases. This is why the PDF test (run 2 has a bank of 1) is fixed by memory alone (E3).
+
+**2. GRPO advantages sum to zero** (`adv_sum_zero`). For a group of $G$ samples with rewards $r_1,\dots,r_G$ and mean $\bar r = \frac1G\sum_i r_i$, the advantage is $A_i = r_i - \bar r$. Then
+
+$$\sum_{i=1}^{G} A_i = \sum_{i=1}^{G} r_i - G\,\bar r = 0.$$
+
+The update only moves probability from the worse samples to the better ones in the same group. (Lean works over integers, so it uses $G\cdot A_i = G r_i - \sum_j r_j$, which has the same signs and zeros.)
+
+**3. A group with equal rewards teaches nothing** (`adv_equal_rewards`, `zero_update`, `no_right_sample_no_learning`). The policy gradient is
+
+$$\nabla_\theta J = \frac{1}{G}\sum_{i=1}^{G} A_i\, \nabla_\theta \log \pi_\theta(y_i \mid x)$$
+
+- $\theta$: the LoRA weights; $x$: the prompt; $y_i$: the $i$-th sampled SQL; $\pi_\theta(y_i \mid x)$: its probability under the model.
+
+If $r_1 = \dots = r_G$ then every $A_i = 0$, so $\nabla_\theta J = 0$ whatever the per-sample gradients are. Consequence for E10: with no memory, 0 of 96 samples were right, so every group is all zeros and **no number of GRPO steps can ever change the model**. That is why the code skips the backward pass for such groups (172 of E16's 200 steps).
+
+**4. How often a group has signal** (by hand). If each sample is right with probability $p$, independently, a group of $G$ has mixed rewards with probability
+
+$$P(\text{signal}) = 1 - p^G - (1-p)^G.$$
+
+Check against E15–E16: before training, with memory, the sample rate was $p = 0.054$ (E15). With $G = 8$ that predicts $1 - 0.054^8 - 0.946^8 = 0.36$. In E16's first 60 steps, 21 of 60 groups updated (0.35). As training pushes $p$ toward 1, $(1-p)^G \to 0$ but $p^G \to 1$, so the signal fades again: the late steps of E16 rarely updated.
+
+**5. What 0 of 96 rules out** (rule of three, by hand). If the true sample success rate were $p \ge 3/96$, the chance of seeing 0 right in 96 independent samples would be
+
+$$(1-p)^{96} \le e^{-96p} \le e^{-3} \approx 0.05.$$
+
+So with 95% confidence the planner without memory is right in fewer than about 3.1% of samples (E10).
+
+![](../docs/exp/grpo.png)
+
 ---
 
 ## E1 · toy-sim-policies (2026-12-14, simulated)
@@ -61,6 +143,8 @@ With the cosine retriever, late success fell as the evaluator got worse: 0.95 / 
 
 **Caveat.** The planner's odds were guesses. E4 measured them.
 
+![](runs/20261214-1700-toy-sim-policies/policies.png)
+
 Files: `docs/memento_sim.py`, [runs/20261214-1700-toy-sim-policies](runs/20261214-1700-toy-sim-policies/).
 
 ## E2 · one-adam-step (2026-12-14, unit check)
@@ -75,6 +159,8 @@ Files: `docs/memento_sim.py`, [runs/20261214-1700-toy-sim-policies](runs/2026121
 - Adam's first step moves *every* weight by about lr · sign(gradient), so a single question can swing Q hard for the pair it saw.
 - Other pairs barely move.
 - With one step per question, Q stays noisy for a long time. E8 measures what that does to the ranking.
+
+![](runs/20261214-1716-one-adam-step/q_per_step.png)
 
 Files: `docs/one_step.py`, [runs/20261214-1716-one-adam-step](runs/20261214-1716-one-adam-step/).
 
@@ -95,6 +181,8 @@ Files: `docs/one_step.py`, [runs/20261214-1716-one-adam-step](runs/20261214-1716
 **What it teaches.**
 - Memory alone passes the PDF test.
 - With the course's rule, Q learns "was this case a success?" instead of "did showing it help this question?". So it ranks successful cases of other terms first.
+
+![](runs/20261215-1921-notebook-pdf-and-warm-bank/answers.png)
 
 Files: `memento_hr.ipynb`, [runs/20261215-1921-notebook-pdf-and-warm-bank](runs/20261215-1921-notebook-pdf-and-warm-bank/).
 
@@ -142,6 +230,8 @@ Files: `calibrate.py`, [runs/20261217-1754-planner-calibration](runs/20261217-17
 **What it teaches.**
 - With an exact evaluator, poisoned cases almost never appear. So our real system runs at *e* ≈ 0, where E7 shows cosine is already close to the best possible ranking.
 - The course's LLM judge, which grades the plan against the glossary, was not measured. Its *e* is probably higher.
+
+![](runs/20261217-1755-jev-accuracy/accuracy_by_term.png)
 
 Files: `jev_accuracy.py`, [runs/20261217-1755-jev-accuracy](runs/20261217-1755-jev-accuracy/).
 
@@ -288,6 +378,8 @@ Files: `real_stream.py`, [runs/20261217-1808-real-stream-30](runs/20261217-1808-
 - This matches the blog: it drops tasks the base model never solves at an effort and keeps only 10% of them, because they carry no signal.
 - Memento works here because the evaluator's *feedback text* carries the rule. That is far more information than a single 0/1.
 
+![](runs/20261218-0608-planner-pass-at-k/samples.png)
+
 Files: `passk.py`, [runs/20261218-0608-planner-pass-at-k](runs/20261218-0608-planner-pass-at-k/) (`per_question.txt`).
 
 ## E11 · adapter-base-model (2026-12-18, local model)
@@ -309,6 +401,8 @@ Files: `passk.py`, [runs/20261218-0608-planner-pass-at-k](runs/20261218-0608-pla
 - Without memory: no signal, as in E10.
 - With the rule shown, the small model usually copies the *failed plan* of the case instead of the rule in its feedback (e.g. `WHERE YearsSinceLastPromotion > 5` for Stagnant Role).
 - The 7 questions where some sample passes are exactly what GRPO can learn from: "use the feedback's rule, not the failed plan". A harness adapter can only teach how to *use the harness*, not facts the harness never shows.
+
+![](runs/20261218-0610-adapter-base-model/base_rates.png)
 
 Files: `adapter.py base`, [runs/20261218-0610-adapter-base-model](runs/20261218-0610-adapter-base-model/).
 
@@ -351,6 +445,8 @@ Files: `real_stream.py memento glossary notes`, [runs/20261218-0614-real-stream-
 - On this machine the cost is the backward pass, and memory is the binding limit.
 - Replaced TRL with a 40-line GRPO loop in `adapter.py`. It computes logits only for the answer tokens (the 151,936-word output layer was the memory hog). It also skips the backward pass when all 8 samples get the same reward, because that update is exactly zero. With a 2.9% sample pass rate, most steps then cost only the 2.6 s of generation.
 
+![](runs/20261218-0630-adapter-trl-attempt/step_timing.png)
+
 Files: [runs/20261218-0630-adapter-trl-attempt](runs/20261218-0630-adapter-trl-attempt/).
 
 ## E14 · adapter-grpo-right-crash (2026-12-18, incident)
@@ -379,6 +475,8 @@ Files: [runs/20261218-0630-adapter-trl-attempt](runs/20261218-0630-adapter-trl-a
   4. write progress to `runs/_adapters/progress-*.csv` after every step, outside `/private/tmp`.
 - Right after the restart, the free-memory check read 4.4 GB, so it refuses to run until other apps are closed.
 
+![](runs/20261218-0654-adapter-grpo-right-crash/timeline_memory.png)
+
 Files: [runs/20261218-0654-adapter-grpo-right-crash](runs/20261218-0654-adapter-grpo-right-crash/).
 
 ## E15 · adapter-base-model on a cloud T4 (2026-12-18, local model in the cloud)
@@ -397,6 +495,8 @@ Files: [runs/20261218-0654-adapter-grpo-right-crash](runs/20261218-0654-adapter-
 It took 92 s.
 
 **What it teaches.** The same picture as on the Mac (E11: 0, 7/30, 2.9%). The small differences come from float16 vs bf16 and from random sampling. It is a weak but real signal with memory, and none without.
+
+![](runs/20261218-1531-adapter-base-model/base_rates.png)
 
 Files: [runs/20261218-1531-adapter-base-model](runs/20261218-1531-adapter-base-model/).
 
@@ -430,9 +530,40 @@ Files: [runs/20261218-1531-adapter-base-model](runs/20261218-1531-adapter-base-m
 - **The adapter works for what it can learn.** Greedy accuracy with memory went from 1/30 (E15) to 30/30, including the 12 paraphrases it never saw. Only **28 of the 200 steps** changed the weights; the rest had all-equal rewards, so their update was zero. After about step 75, nearly every group was all right, so learning stopped by itself. GRPO stops once there is nothing left to contrast.
 - **It learned to use the harness, not the glossary.** Without memory it is still 0 greedy. It learned the behaviour E11 showed it lacked: take the rule from the feedback, not the failed plan. This is the blog's idea at small scale: the adapter tunes the model to *its* harness.
 - **Together with E10, this marks the line.** RL on the model can sharpen a behaviour that already happens sometimes (5% of samples). It can't create knowledge that never shows up in a sample (0/96 without memory). Memory provides the knowledge, and the adapter makes a small model use it reliably.
+- **Correction (same day, split audit):** the "held-out" wordings were not unseen. During training, the memory case in each prompt quoted a paraphrase from 6–9 (`case_text` used `QUESTIONS[term][6 + i % 4]`), so the test wordings appeared in training prompts, as case text but not as the question. No setting was tuned on them, but the test is not clean. E18–E19 redo it with separate train, validation and test splits.
 - **Caveat:** the held-out questions are new wordings of the same 3 rules. The model may have learned "when the case mentions Rising Star, write *this* rule" rather than "copy whatever rule the feedback states". The test: evaluate with a changed glossary (new thresholds) shown in the feedback. If it copies the new rule, it really reads the feedback.
 
+![](runs/20261218-1546-adapter-grpo-right/before_after.png)
+
 Files: `hf_job.py`, `hf_pull.py`, [runs/20261218-1546-adapter-grpo-right](runs/20261218-1546-adapter-grpo-right/) (`series.csv`: each step's reward and whether it updated; `eval.csv`: every greedy SQL). The LoRA weights (about 35 MB) are in `runs/_adapters/lora-right` (git-ignored) and in the bucket `hf://buckets/santiRios/memento-hr-runs`.
+
+## E17 · bench-test-fresh-seeds (2026-12-18, simulated test split)
+
+**Question.** E6 picked each Q-network's learning rate on seeds 0–19, and E7 then reported seeds 0–39. Half of E7's "test" seeds helped choose the settings. Do E7's conclusions hold on seeds that never influenced any choice?
+
+**How.** `bench.py test`: the same code and settings as E7 (learning rates frozen from E6), evaluator error e = 0.3, 40 new seeds 1000–1039, 60 questions per stream. Run locally with 3 processes (`BENCH_PROCS=3`) because memory was short. Git commit `c7050bf`.
+
+![](../docs/exp/bench.png)
+
+**Result.** Late success (questions 41–60), mean ± 95% CI over 40 seeds:
+
+| Variant | E7, seeds 0–39 | E17, seeds 1000–1039 |
+|---|---|---|
+| oracle | 1.000 | 1.000 |
+| cosine | 0.958 ± 0.016 | 0.963 ± 0.022 |
+| cosine + looped transformer, 1 pass | 0.955 ± 0.021 | 0.966 ± 0.016 |
+| cosine + MLP Q (Memento credit) | 0.956 ± 0.017 | 0.960 ± 0.023 |
+| cosine + looped transformer, 4 loops | 0.961 ± 0.021 | 0.949 ± 0.026 |
+| MLP + replay | 0.876 ± 0.035 | 0.864 ± 0.038 |
+| MLP + exploration | 0.770 ± 0.028 | 0.792 ± 0.039 |
+| looped transformer alone | 0.412 ± 0.070 | 0.431 ± 0.074 |
+| course rule | 0.302 ± 0.036 | 0.340 ± 0.034 |
+
+**What it teaches.** The ranking holds, and every change is inside the intervals. E7's tiny lead for the 4-loop transformer (0.961 vs cosine's 0.958) was not real: on fresh seeds it is slightly behind (0.949 vs 0.963). The conclusion is now backed by a clean test: **no learned Q-network beats plain cosine**, and the course's credit rule stays far behind.
+
+Files: `bench.py test`, [runs/20261218-0758-bench-test-fresh-seeds](runs/20261218-0758-bench-test-fresh-seeds/) (`table.txt`, `series.csv`). The run id uses the Mac's clock (PST); the cloud runs E15–E16 use UTC.
+
+<!-- E18-E19 -->
 
 ---
 

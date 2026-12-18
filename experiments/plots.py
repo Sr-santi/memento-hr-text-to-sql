@@ -208,7 +208,34 @@ def overview():
     fig.savefig(RUNS.parent / "overview.png"); plt.close(fig); print("wrote overview.png")
 
 
+def adapter_v2():
+    """Greedy accuracy per test set: base model vs each trained seed (dots) and their mean (bar)."""
+    base = sorted(RUNS.glob("*-adapter-v2-base"))
+    seeds = sorted(RUNS.glob("*-adapter-v2-grpo-seed*"))
+    if not base or not seeds:
+        return
+    key = ["split", "rules", "memory"]
+    b = pd.read_csv(base[-1] / "series.csv").groupby(key, sort=False).greedy.mean()
+    per = pd.concat([pd.read_csv(f / "eval.csv").assign(seed=f.name[-1]) for f in seeds])
+    a = per.groupby(key + ["seed"], sort=False).greedy.mean().unstack()
+    names = {("train", "orig", "right"): "train, rule shown", ("val", "orig", "right"): "validation, rule shown",
+             ("test", "orig", "right"): "TEST, rule shown", ("test", "orig", "none"): "TEST, no memory",
+             ("test", "changed", "right"): "TEST, changed rule shown", ("test", "new", "right"): "TEST, new term shown"}
+    fig, ax = plt.subplots(figsize=(9, 3.8))
+    y = list(range(len(names)))[::-1]
+    for yi, k in zip(y, names):
+        ax.barh(yi + 0.2, b[k], height=0.36, color=GREY, edgecolor="white", linewidth=2, label="before training" if yi == y[0] else None)
+        ax.barh(yi - 0.2, a.loc[k].mean(), height=0.36, color=BLUE, edgecolor="white", linewidth=2, label=f"after, mean of {a.shape[1]} seeds" if yi == y[0] else None)
+        ax.plot(a.loc[k].values, [yi - 0.2] * a.shape[1], "o", color=ORANGE, ms=6, mec="white", mew=1.5, label="each seed" if yi == y[0] else None)
+        ax.text(1.02, yi - 0.2, f"{a.loc[k].mean():.0%}", va="center", fontsize=9); ax.text(1.02, yi + 0.2, f"{b[k]:.0%}", va="center", fontsize=9, color=SOFT)
+    ax.set_yticks(y, list(names.values())); ax.set_xlim(0, 1.1); ax.grid(axis="y", visible=False)
+    ax.set_xlabel("greedy SQL right"); ax.legend(frameon=False, loc="lower right", fontsize=8)
+    ax.set_title("Harness adapter v2: clean splits, 150 GRPO steps, Tesla T4", loc="left", fontsize=11)
+    save(fig, seeds[-1], "test_sets.png")
+
+
 if __name__ == "__main__":
+    adapter_v2()
     toy_sim(); one_step(); notebook_run(); jev(); pass_at_k(); trl(); crash(); adapter_before_after(); overview()
     for folder in run("adapter-base-model"):
         adapter_base(folder)

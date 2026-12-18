@@ -1,0 +1,88 @@
+{
+ "id": "20261218-1601-adapter-v2-base",
+ "date": "2026-12-18 16:01",
+ "name": "adapter-v2-base",
+ "kind": "real",
+ "question": "Before training, on the v2 splits: how often does Qwen/Qwen2.5-Coder-0.5B-Instruct pass?",
+ "config": {
+  "model": "Qwen/Qwen2.5-Coder-0.5B-Instruct",
+  "device": "cuda",
+  "hardware": "Tesla T4",
+  "k": 8,
+  "max_new_tokens": 160,
+  "splits": {
+   "train": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   "val": [
+    6,
+    7
+   ],
+   "test": [
+    8,
+    9
+   ]
+  },
+  "test_sets": [
+   [
+    "train",
+    "orig",
+    "right"
+   ],
+   [
+    "val",
+    "orig",
+    "right"
+   ],
+   [
+    "test",
+    "orig",
+    "right"
+   ],
+   [
+    "test",
+    "orig",
+    "none"
+   ],
+   [
+    "test",
+    "changed",
+    "right"
+   ],
+   [
+    "test",
+    "new",
+    "right"
+   ]
+  ]
+ },
+ "metrics": {
+  "train/orig/right greedy": 0.0,
+  "train/orig/right pass_at_k": 0.222,
+  "train/orig/right sample_rate": 0.056,
+  "val/orig/right greedy": 0.0,
+  "val/orig/right pass_at_k": 0.333,
+  "val/orig/right sample_rate": 0.062,
+  "test/orig/right greedy": 0.0,
+  "test/orig/right pass_at_k": 0.0,
+  "test/orig/right sample_rate": 0.0,
+  "test/orig/none greedy": 0.0,
+  "test/orig/none pass_at_k": 0.0,
+  "test/orig/none sample_rate": 0.0,
+  "test/changed/right greedy": 0.167,
+  "test/changed/right pass_at_k": 0.167,
+  "test/changed/right sample_rate": 0.042,
+  "test/new/right greedy": 0.333,
+  "test/new/right pass_at_k": 0.417,
+  "test/new/right sample_rate": 0.344,
+  "seconds": 89
+ },
+ "notes": "Baseline for adapter-v2-grpo-seed*. Same prompts and test sets.",
+ "git": "c7050bf",
+ "python": "3.12.12"
+}
