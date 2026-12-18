@@ -1,12 +1,16 @@
-"""Side-by-side results: one table per decision, every option scored with the same metric on the same questions
-(or seeds), against one baseline. Writes experiments/results.md (shown in both READMEs) and experiments/compare.png.
+"""Results tables: one per decision. Every option gets an absolute score on one scale (% right, 0-100), measured on the
+same questions (or seeds) as its competitors, with a 95% interval. The last column says whether the option is the
+best, tied with the best, or below it. Writes experiments/results.md (shown in both READMEs, as LaTeX arrays that
+GitHub renders) and experiments/compare.png.
 
-Comparisons are paired: two options answered the same questions (or ran the same seeds, with common random numbers),
-so the difference is computed per question / seed and its 95% interval comes from a paired bootstrap
-(10,000 resamples, fixed seed). Accuracy intervals are Wilson; simulated scores are mean ± 1.96·SE over seeds.
+- Real-LLM and adapter results: % of questions right; 95% Wilson interval.
+- Simulated results: % right per seed, mean over seeds; 95% interval = mean ± 1.96 standard errors.
+- "Tied with best" or "below best": paired difference with the best option, over the same questions or seeds, with a
+  95% bootstrap interval (10,000 resamples, fixed seed). Below best only when the whole interval is below 0.
 
     uv run python experiments/compare.py
 """
+import json
 import re
 from math import sqrt
 from pathlib import Path
@@ -29,7 +33,7 @@ def series(name, file="series.csv"):
 def wilson(k, n, z=1.96):
     p = k / n
     c, h, d = p + z * z / (2 * n), z * sqrt(p * (1 - p) / n + z * z / (4 * n * n)), 1 + z * z / n
-    return (c - h) / d, (c + h) / d
+    return max(0.0, (c - h) / d), min(1.0, (c + h) / d)
 
 
 def paired(a, b, reps=10_000):
@@ -40,189 +44,210 @@ def paired(a, b, reps=10_000):
     return diff.mean(), lo, hi
 
 
-def verdict(d, lo, hi):
-    if lo == hi == 0:
-        return "identical answers"
-    if lo > 0:
-        return "**better**"
-    if hi < 0:
-        return "**worse**"
-    return "no clear difference"
+def score(x, kind):
+    """Absolute score and 95% interval, as fractions."""
+    x = np.asarray(x, float)
+    if kind == "questions":  # 0/1 per question (or the mean over seeds per question, pooled as counts)
+        return x.mean(), *wilson(x.sum(), len(x))
+    se = 1.96 * x.std(ddof=1) / sqrt(len(x))  # one score per seed
+    return x.mean(), max(0.0, x.mean() - se), min(1.0, x.mean() + se)
 
 
-def proportion_table(options, base):
-    """options: {label: 0/1 array over the same items}. Returns rows for the table and the plot."""
-    rows = []
-    for label, x in options.items():
-        x = np.asarray(x, float)
-        lo, hi = wilson(x.sum(), len(x))
-        row = {"option": label, "score": f"{int(x.sum())}/{len(x)} = {x.mean():.0%}", "ci": f"{lo:.0%}–{hi:.0%}", "mean": x.mean()}
-        if label == base:
-            row |= {"delta": "baseline", "verdict": "", "d": (0, 0, 0)}
-        else:
-            d = paired(x, options[base])
-            row |= {"delta": f"{d[0]:+.0%} ({d[1]:+.0%} to {d[2]:+.0%})", "verdict": verdict(*d), "d": d}
-        rows.append(row)
-    return rows
-
-
-def mean_table(options, base):
-    """options: {label: per-seed scores over the same seeds}."""
-    rows = []
-    for label, x in options.items():
-        x = np.asarray(x, float)
-        se = 1.96 * x.std(ddof=1) / sqrt(len(x))
-        row = {"option": label, "score": f"{x.mean():.3f}", "ci": f"± {se:.3f}", "mean": x.mean()}
-        if label == base:
-            row |= {"delta": "baseline", "verdict": "", "d": (0, 0, 0)}
-        else:
-            d = paired(x, options[base])
-            row |= {"delta": f"{d[0]:+.3f} ({d[1]:+.3f} to {d[2]:+.3f})", "verdict": verdict(*d), "d": d}
-        rows.append(row)
-    return rows
+def group(options, kind, lower_is_better=False, n_label=None, ceiling=None, pooled=None):
+    """options: {label: values over the same items}. Adds score, interval and the call against the best option.
+    ceiling: an option that is a yardstick, not a choice (the oracle); it is shown but never called best."""
+    rows = [{"option": k, "x": np.asarray(v, float), "n": n_label or len(v), "digits": 0 if kind == "questions" else 1}
+            for k, v in options.items()]
+    for r in rows:
+        r["mean"], r["lo"], r["hi"] = score(r["x"], kind)
+        if pooled and r["option"] in pooled:  # x = mean over m seeds per question: interval over all m·n answers
+            m = pooled[r["option"]]
+            r["lo"], r["hi"] = wilson(round(r["x"].sum() * m), m * len(r["x"]))
+    sign = -1 if lower_is_better else 1
+    if len({tuple(r["x"]) for r in rows}) == 1:  # every option gave the same answers: nothing to rank
+        for r in rows:
+            r["call"] = "same answers"
+        return rows
+    best = max((r for r in rows if r["option"] != ceiling), key=lambda r: sign * r["mean"])
+    for r in rows:
+        if r is best or r["option"] == ceiling:
+            r["call"] = "best" if r is best else "ceiling"
+            continue
+        _, _, hi = paired(sign * r["x"], sign * best["x"])
+        r["call"] = "below best" if hi < 0 else "tied with best"
+    return sorted(rows, key=lambda r: -sign * r["mean"])
 
 
 def decisions():
     out = []
 
-    # 1. How should the planner get the glossary? Same 30-question stream (seed 0), real LLM, exact evaluator.
-    e9, e12 = series("real-stream-30"), series("real-stream-approaches")
+    e12 = series("real-stream-approaches")
+    e9 = series("real-stream-30")
     ok = lambda df, m: df[df["mode"] == m].sort_values("step").reward.values
     out.append(dict(
-        title="How should the planner get the glossary?", base="Memento retrieval",
-        answer="Glossary in the prompt when it is written down; otherwise lessons notes or Memento (tied)",
-        setup="Real LLM, the same 30-question stream for every option, exact evaluator. Score = answers right. Runs E9, E12.",
-        rows=proportion_table({"Course rule (notebook credit)": ok(e9, "notebook"), "Memento retrieval": ok(e12, "memento"),
-                               "Lessons notes in the prompt": ok(e12, "notes"), "Full glossary in the prompt": ok(e12, "glossary")},
-                              "Memento retrieval"),
-        note="Lessons notes won 2 questions Memento missed and lost none, but 30 questions are too few to call it. "
-             "Memento ran twice on this stream (E9 and E12): 25/30 both times. The glossary in the prompt is the ceiling, "
-             "but needs the glossary written down beforehand; notes and Memento learn it from the evaluator."))
+        title="How should the planner get the glossary?", short="Glossary in prompt (or notes)",
+        setup="Real LLM, the same 30-question stream for every option, exact evaluator. Runs E9 and E12.",
+        metric="Right",
+        groups=[("", group({"Full glossary in the prompt": ok(e12, "glossary"), "Lessons notes in the prompt": ok(e12, "notes"),
+                            "Memento retrieval": ok(e12, "memento"), "Course rule (notebook credit)": ok(e9, "notebook")}, "questions"))],
+        note="The glossary in the prompt needs the glossary written down beforehand; notes and Memento learn it from the "
+             "evaluator. Notes won 2 questions Memento missed and lost none: too few to separate them. Memento scored 25/30 "
+             "in both runs on this stream."))
 
-    # 2. Which retriever? Simulated planner (measured in E4), evaluator error 0.3, clean test seeds 1000-1039.
     t = series("bench-test-fresh-seeds")
     by = lambda v: t[t.variant == v].sort_values("seed").late.values
-    names = {"cosine": "Cosine similarity (no training)", "oracle": "Oracle (knows the right case)",
+    names = {"oracle": "Oracle (knows the right case)", "cosine": "Cosine similarity (no training)",
              "mlp-memento": "Cosine + MLP Q-network", "loop-replay": "Cosine + looped transformer Q",
              "mlp-replay": "MLP Q + replay", "mlp-replay-explore": "MLP Q + replay + exploration",
              "loop-only-replay": "Looped transformer Q alone", "mlp-notebook": "Course rule (notebook credit)"}
     out.append(dict(
-        title="Which retriever should pick the 2 cases shown?", base=names["cosine"],
-        answer="Cosine similarity: no learned Q-network beats it",
-        setup="Simulated stream of 60 questions, evaluator wrong 30% of the time, 40 test seeds (1000-1039) that no "
-              "setting was tuned on, common random numbers. Score = success on questions 41-60. Run E17 (E7 agrees).",
-        rows=mean_table({names[k]: by(k) for k in names}, names["cosine"]),
-        note="No learned Q-network beats cosine; the oracle shows the most any retriever could add (+0.04)."))
+        title="Which retriever should pick the cases shown?", short="Cosine similarity",
+        setup="Simulated stream of 60 questions, evaluator wrong 30% of the time, 40 test seeds (1000-1039) no setting "
+              "was tuned on, same random draws for every option. Score = questions 41-60 right, mean over seeds. Run E17.",
+        metric="Right, q. 41-60", n_head="Seeds",
+        groups=[("", group({names[k]: by(k) for k in names}, "seeds", n_label="40", ceiling=names["oracle"]))],
+        note="The oracle is the ceiling, not an option: it knows which case is right. Every learned Q-network is at best "
+             "tied with plain cosine; E7 (seeds 0-39) agrees."))
 
-    # 3. What must memory show the planner? Same 18 questions per condition, real LLM.
     c = series("planner-calibration")
     cond = lambda k: c[c.condition == k].sort_values(["term", "question"]).success.values
     out.append(dict(
-        title="What does the planner need to see in memory?", base="Nothing",
-        answer="A case whose feedback states the right rule",
-        setup="Real LLM, the same 18 questions under each condition. Score = answers right. Run E4.",
-        rows=proportion_table({"Nothing": cond("none"), "Cases about other terms": cond("other"),
-                               "Only a wrong (poisoned) rule": cond("poison"), "The right rule": cond("right"),
-                               "Right rule + poisoned rule": cond("mixed")}, "Nothing"),
+        title="What does the planner need to see in memory?", short="The right rule",
+        setup="Real LLM, the same 18 questions under each condition. Run E4.",
+        metric="Right",
+        groups=[("", group({"The right rule": cond("right"), "Right rule + a wrong (poisoned) rule": cond("mixed"),
+                            "Nothing": cond("none"), "Cases about other terms": cond("other"),
+                            "Only a wrong (poisoned) rule": cond("poison")}, "questions"))],
         note="Only the right rule helps, so the retriever's one job is to surface it."))
 
-    # 4. Train the model itself (harness adapter)? Same test questions before and after; after = mean of 3 seeds.
-    b, a = series("adapter-v2-base"), pd.concat(
-        [pd.read_csv(f / "eval.csv") for f in sorted(RUNS.glob("*-adapter-v2-grpo-seed*"))])
+    b = series("adapter-v2-base")
+    a = pd.concat([pd.read_csv(f / "eval.csv") for f in sorted(RUNS.glob("*-adapter-v2-grpo-seed*"))])
     key = ["split", "rules", "memory", "question"]
     pair = b.merge(a.groupby(key).greedy.mean().rename("after").reset_index(), on=key)
-    rows = []
-    for label, (sp, kd, mem) in {"Test, rule shown": ("test", "orig", "right"), "Test, changed rule shown": ("test", "changed", "right"),
-                                 "Test, new term shown": ("test", "new", "right"), "Test, no memory": ("test", "orig", "none")}.items():
+    groups = []
+    for label, (sp, kd, mem) in {"Test, rule shown in memory": ("test", "orig", "right"),
+                                 "Test, changed rule shown": ("test", "changed", "right"),
+                                 "Test, new term shown": ("test", "new", "right"),
+                                 "Test, no memory": ("test", "orig", "none")}.items():
         g = pair[(pair.split == sp) & (pair.rules == kd) & (pair.memory == mem)]
-        d = paired(g.after, g.greedy.astype(float))
-        k = int(round(g.after.sum() * 3))
-        lo, hi = wilson(k, 3 * len(g))
-        rows.append({"option": label, "score": f"{g.greedy.mean():.0%} → {k}/{3 * len(g)} = {g.after.mean():.0%}",
-                     "ci": f"{lo:.0%}–{hi:.0%}", "mean": g.after.mean(),
-                     "delta": f"{d[0]:+.0%} ({d[1]:+.0%} to {d[2]:+.0%})", "verdict": verdict(*d), "d": d})
+        rows = group({"Adapter (3 seeds pooled)": g.after.values, "Base model": g.greedy.astype(float).values}, "questions",
+                     pooled={"Adapter (3 seeds pooled)": 3})
+        for r in rows:
+            r["n"] = f"{len(g)} × 3" if r["option"].startswith("Adapter") else str(len(g))
+        groups.append((label, rows))
     out.append(dict(
-        title="Does training a LoRA adapter with GRPO help a small model?", base="before training",
-        answer="Yes, when memory shows the rule (also changed rules, new terms); no effect without memory",
-        setup="Qwen2.5-Coder-0.5B, greedy SQL. Before = base model (E18); after = adapter, 3 seeds pooled (E19). "
-              "Same test questions, never trained on; validation picked the checkpoint.",
-        rows=rows, cols=("Before → after", "95% interval (after)"),
-        note="It learns to copy whatever rule memory shows, even changed rules and new terms. Without memory it stays at 0."))
+        title="Does a GRPO-trained LoRA adapter help a small model?", short="Yes, with memory",
+        setup="Qwen2.5-Coder-0.5B, greedy SQL, test questions never trained on; validation picked the checkpoint. "
+              "Base model = E18, adapter = E19 (3 seeds).",
+        metric="Right", groups=groups,
+        note="The adapter copies whatever rule memory shows, even changed thresholds and terms it never saw. "
+             "Without memory both score 0."))
 
-    # 5. Should a case's embedding include the evaluator's feedback? Same seeds, cosine retriever.
     ct = series("bench-case-text")
     # no seed column in this run's file: rows are in job order, seeds 0-39 within each group (Pool.map keeps order)
-    cs = lambda e, k: ct[(ct.variant == "cosine") & (ct.e == e) & (ct.case_text == k)]
-    rows = []
+    cs = lambda e, k, m: ct[(ct.variant == "cosine") & (ct.e == e) & (ct.case_text == k)][m].values
+    groups = []
     for e in (0.1, 0.3):
-        for metric, label in (("late", "success"), ("poison_shown", "poisoned cases shown (lower is better)")):
-            x, y = cs(e, "plan+feedback")[metric].values, cs(e, "plan")[metric].values
-            d = paired(x, y)
-            good = d if metric == "late" else (-d[0], -d[2], -d[1])  # fewer poisoned cases is better
-            rows.append({"option": f"e = {e}, {label}", "score": f"{y.mean():.3f} → {x.mean():.3f}", "ci": "", "mean": x.mean(),
-                         "delta": f"{d[0]:+.3f} ({d[1]:+.3f} to {d[2]:+.3f})", "verdict": verdict(*good), "d": d})
+        groups.append((f"Evaluator wrong {e:.0%} · questions 41-60 right ↑",
+                       group({"Question + plan + feedback": cs(e, "plan+feedback", "late"), "Question + plan": cs(e, "plan", "late")},
+                             "seeds", n_label="40")))
+        groups.append((f"Evaluator wrong {e:.0%} · shown a wrong rule ↓",
+                       group({"Question + plan + feedback": cs(e, "plan+feedback", "poison_shown"), "Question + plan": cs(e, "plan", "poison_shown")},
+                             "seeds", lower_is_better=True, n_label="40")))
     out.append(dict(
-        title="Should a case's embedding include the evaluator's feedback?", base="plan only",
-        answer="Yes: half as many poisoned cases shown",
-        setup="Simulated, cosine retriever, 40 seeds, plan-only text vs plan + feedback text, same seeds. Run E8.",
-        rows=rows, cols=("Plan only → plan + feedback", ""),
-        note="Feedback in the text halves the poisoned cases shown; the gain in success is small and not certain at e = 0.3."))
+        title="What text should a case's embedding hold?", short="Question + plan + feedback",
+        setup="Simulated, cosine retriever, the same 40 seeds for both texts. Run E8.",
+        metric="Share", n_head="Seeds", groups=groups,
+        note="Adding the evaluator's feedback halves the questions shown a wrong rule. The gain in questions right is "
+             "clear at 10% evaluator error and within noise at 30%."))
     return out
 
 
-def order(d):  # best first, except tables whose rows are different test sets
-    return d["rows"] if "cols" in d else sorted(d["rows"], key=lambda r: -r["mean"])
+def tex(s):  # for \text{...}: MathJax prints % as is inside text, and a backslash would show
+    assert "&" not in s and "\\" not in s, s
+    return s
+
+
+def pct(x, digits=0):
+    return f"{100 * x:.{digits}f}"
+
+
+def latex(d):
+    """One booktabs-style table as a LaTeX array (GitHub renders $$ blocks with MathJax)."""
+    body = []
+    for name, rows in d["groups"]:
+        if name:
+            body.append(r"\hline \rule{0pt}{2.6ex}\textit{" + tex(name) + r"} &&&& \\")
+        for r in rows:
+            k = r["digits"]
+            val = pct(r["mean"], k) + r"\%"
+            call = {"best": r"\textbf{best}", "tied with best": r"\text{tied with best}", "below best": r"\text{below best}", "same answers": r"\text{same answers}",
+                    "ceiling": r"\textit{ceiling}"}[r["call"]]
+            if r["call"] == "best":
+                val = r"\mathbf{" + val + "}"
+            body.append(rf"\text{{{tex(r['option'])}}} & {val} & {pct(r['lo'], k)}\text{{–}}{pct(r['hi'], k)}\% & \text{{{r['n']}}} & {call} \\")
+    return "\n".join([
+        "$$", r"\small\begin{array}{lrcrl}", r"\hline",
+        rf"\textbf{{Option}} & \textbf{{{tex(d['metric'])}}} & \textbf{{95% interval}} & \textbf{{{d.get('n_head', 'n')}}} & \textbf{{Verdict}} \\",
+        r"\hline", *body, r"\hline", r"\end{array}", "$$"])
 
 
 def markdown(ds):
     lines = ["## Results: which option was better",
              "",
-             "Each table answers one decision. Every option is scored with the **same metric on the same questions (or seeds)**, "
-             "so rows can be compared directly. **Δ vs baseline** is the paired difference with its 95% interval: "
-             "*better* or *worse* only when the whole interval is on one side of 0. Generated by `experiments/compare.py` "
-             "from the saved runs; details per run in [EXPERIMENTS.md](EXPERIMENTS.md).",
+             "Every number is an **absolute score on one scale: the % of questions answered right** (in the simulation, the "
+             "mean over seeds), so any two numbers can be read side by side, also across tables. Within a table, every "
+             "option was scored on the **same questions or seeds**. *Best* is the highest score. *Tied with best*: the "
+             "difference with the best option, question by question (or seed by seed), has a 95% interval that includes 0. "
+             "*Below best*: that whole interval is below 0. *Ceiling*: a yardstick that knows the answer, not an option. "
+             "↑ higher is better, ↓ lower is better; *n* = questions. Generated by `experiments/compare.py` from the saved runs; each "
+             "run is explained in [EXPERIMENTS.md](EXPERIMENTS.md).",
              "",
-             "| # | Decision | Better option | Compared on |", "|---|---|---|---|"]
+             "$$", r"\small\begin{array}{cll}", r"\hline",
+             r"\# & \textbf{Decision} & \textbf{Better option} \\", r"\hline"]
+    lines += [rf"{i} & \text{{{tex(d['title'])}}} & \text{{{tex(d['short'])}}} \\" for i, d in enumerate(ds, 1)]
+    lines += [r"\hline", r"\end{array}", "$$", "", "![](compare.png)", ""]
     for i, d in enumerate(ds, 1):
-        lines.append(f"| {i} | {d['title']} | {d['answer']} | {d['setup'].split('. Score')[0].split('. Run')[0]} |")
-    lines += ["", "![](compare.png)", ""]
-    for i, d in enumerate(ds, 1):
-        c1, c2 = d.get("cols", ("Score", "95% interval"))
-        lines += [f"### {i}. {d['title']}", "", d["setup"], "",
-                  f"| Option | {c1} | {c2} | Δ vs {d['base']} | Verdict |".replace("|  |", "| |"), "|---|---|---|---|---|"]
-        for r in order(d):
-            lines.append(f"| {r['option']} | {r['score']} | {r['ci']} | {r['delta']} | {r['verdict']} |")
-        lines += ["", d["note"], ""]
+        lines += [f"### {i}. {d['title']}", "", d["setup"], "", latex(d), "", d["note"], ""]
     return "\n".join(lines)
 
 
 def plot(ds):
-    fig, axes = plt.subplots(len(ds), 1, figsize=(9, 4 + 0.42 * sum(len(d["rows"]) for d in ds)),
-                             height_ratios=[len(d["rows"]) for d in ds])
-    for i, (ax, d) in enumerate(zip(axes, ds), 1):
-        rows = [r for r in order(d) if r["delta"] != "baseline"]
-        y = range(len(rows))[::-1]
+    blocks = [(i, d, name, rows) for i, d in enumerate(ds, 1) for name, rows in d["groups"]]
+    sizes = [len(rows) + 1.2 for _, _, _, rows in blocks]
+    fig, axes = plt.subplots(len(blocks), 1, figsize=(9, 1.0 + 0.34 * sum(sizes)), height_ratios=sizes, sharex=True)
+    shown = set()
+    for ax, (i, d, name, rows) in zip(axes, blocks):
+        y = list(range(len(rows)))[::-1]
         for yi, r in zip(y, rows):
-            m, lo, hi = r["d"]
-            c = BLUE if "better" in r["verdict"] else ORANGE if "worse" in r["verdict"] else GREY
-            ax.plot([lo, hi], [yi, yi], color=c, lw=2.5, solid_capstyle="round")
-            ax.plot(m, yi, "o", color=c, ms=8, mec="white", mew=1.5)
-        ax.axvline(0, color=INK, lw=1)
-        ax.set_yticks(list(y), [r["option"] for r in rows], fontsize=9)
-        ax.set_title(f"{i}. {d['title']}\n    Δ vs {d['base']}", loc="left", fontsize=10)
+            c = BLUE if r["call"] in ("best", "tied with best", "same answers") else INK if r["call"] == "ceiling" else GREY
+            ax.plot([r["lo"], r["hi"]], [yi, yi], color=c, lw=2.5, solid_capstyle="round")
+            ax.plot(r["mean"], yi, "o", color=c, ms=8, mec="white", mew=1.5)
+            ax.text(1.02, yi, f"{100 * r['mean']:.0f}%", va="center", fontsize=8.5, color=INK, transform=ax.get_yaxis_transform())
+        ax.set_yticks(y, [r["option"] for r in rows], fontsize=8.5)
+        ax.set_ylim(-0.6, len(rows) - 0.4)
+        ax.set_xlim(0, 1)
+        head = f"{i}. {d['title']}" if i not in shown else ""
+        shown.add(i)
+        ax.set_title("\n".join(t for t in (head, f"   {name}" if name else "") if t), loc="left", fontsize=9.5)
         ax.grid(axis="y", visible=False)
         ax.spines[["top", "right"]].set_visible(False)
-    axes[-1].set_xlabel("difference vs baseline, 95% interval (blue = better, orange = worse, grey = unclear)")
+    axes[-1].xaxis.set_major_formatter(lambda v, _: f"{100 * v:.0f}%")
+    axes[-1].set_xlabel("absolute score with 95% interval (blue = best or tied with best, grey = below best, black = ceiling)")
     fig.tight_layout()
     fig.savefig(HERE / "compare.png", dpi=130)
     plt.close(fig)
 
 
 def check():
-    assert verdict(0.1, 0.02, 0.2) == "**better**" and verdict(0, -0.1, 0.1) == "no clear difference"
-    assert paired([1, 1, 0], [1, 1, 0])[0] == 0
     lo, hi = wilson(12, 12)
     assert 0.75 < lo < 0.77 and abs(hi - 1) < 1e-9
+    assert paired([1, 1, 0], [1, 1, 0])[0] == 0
+    assert [r["call"] for r in group({"a": [1, 1, 1, 1, 1, 1], "b": [0, 0, 0, 0, 0, 0]}, "questions")] == ["best", "below best"]
+    assert [r["call"] for r in group({"a": [0.1] * 5, "b": [0.5] * 5}, "seeds", lower_is_better=True)] == ["best", "below best"]
+    assert {r["call"] for r in group({"a": [0, 0], "b": [0, 0]}, "questions")} == {"same answers"}
+    assert [r["call"] for r in group({"o": [1.0] * 5, "a": [0.5] * 5}, "seeds", ceiling="o")] == ["ceiling", "best"]
+    assert tex("95%") == "95%" and pct(0.5) == "50" and pct(0.9625, 1) == "96.2"
 
 
 if __name__ == "__main__":
@@ -232,13 +257,9 @@ if __name__ == "__main__":
     (HERE / "results.md").write_text(md + "\n")
     plot(ds)
     readme = HERE.parent / "README.md"
-    text = readme.read_text()
-    block = "<!-- results:start -->\n" + md.replace("](compare.png)", "](experiments/compare.png)").replace(
-        "](EXPERIMENTS.md)", "](experiments/EXPERIMENTS.md)").replace("## Results", "## Results", 1) + "\n<!-- results:end -->"
-    text = re.sub(r"<!-- results:start -->.*<!-- results:end -->", lambda _: block, text, flags=re.S) \
-        if "<!-- results:start -->" in text else text.replace("\n## Run\n", "\n" + block + "\n\n## Run\n", 1)
-    readme.write_text(text)
-    import json
+    block = ("<!-- results:start -->\n" + md.replace("](compare.png)", "](experiments/compare.png)")
+             .replace("](EXPERIMENTS.md)", "](experiments/EXPERIMENTS.md)") + "\n<!-- results:end -->")
+    readme.write_text(re.sub(r"<!-- results:start -->.*<!-- results:end -->", lambda _: block, readme.read_text(), flags=re.S))
     from track import REGISTRY, render
     render([json.loads(l) for l in REGISTRY.read_text().splitlines()])
     print(md)
