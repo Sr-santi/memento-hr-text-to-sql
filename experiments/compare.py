@@ -1,7 +1,7 @@
 """Results tables: one per decision. Every option gets an absolute score on one scale (% right, 0-100), measured on the
 same questions (or seeds) as its competitors, with a 95% interval. The last column says whether the option is the
-best, tied with the best, or below it. Writes experiments/results.md (shown in both READMEs, as LaTeX arrays that
-GitHub renders) and experiments/compare.png.
+best, tied with the best, or below it. Writes experiments/results.md (shown in both READMEs; each table is a
+booktabs-style image in experiments/tables/, with a text copy below it) and experiments/compare.png.
 
 - Real-LLM and adapter results: % of questions right; 95% Wilson interval.
 - Simulated results: % right per seed, mean over seeds; 95% interval = mean ± 1.96 standard errors.
@@ -23,6 +23,7 @@ import pandas as pd
 
 HERE = Path(__file__).parent
 RUNS = HERE / "runs"
+TABLES = HERE / "tables"
 BLUE, ORANGE, GREY, INK, SOFT = "#257de0", "#f47230", "#c9c9c4", "#1f1f1f", "#6b6b6b"
 
 
@@ -148,10 +149,10 @@ def decisions():
     cs = lambda e, k, m: ct[(ct.variant == "cosine") & (ct.e == e) & (ct.case_text == k)][m].values
     groups = []
     for e in (0.1, 0.3):
-        groups.append((f"Evaluator wrong {e:.0%} · questions 41-60 right ↑",
+        groups.append((f"Evaluator wrong {e:.0%} · questions 41-60 right (higher is better)",
                        group({"Question + plan + feedback": cs(e, "plan+feedback", "late"), "Question + plan": cs(e, "plan", "late")},
                              "seeds", n_label="40")))
-        groups.append((f"Evaluator wrong {e:.0%} · shown a wrong rule ↓",
+        groups.append((f"Evaluator wrong {e:.0%} · shown a wrong rule (lower is better)",
                        group({"Question + plan + feedback": cs(e, "plan+feedback", "poison_shown"), "Question + plan": cs(e, "plan", "poison_shown")},
                              "seeds", lower_is_better=True, n_label="40")))
     out.append(dict(
@@ -163,36 +164,92 @@ def decisions():
     return out
 
 
-def tex(s):  # for \text{...}: MathJax prints % as is inside text, and a backslash would show
-    assert "&" not in s and "\\" not in s, s
-    return s
-
-
 def pct(x, digits=0):
     return f"{100 * x:.{digits}f}"
 
 
-def latex(d):
-    """One booktabs-style table as a LaTeX array (GitHub renders $$ blocks with MathJax)."""
-    body = []
+CALL = {"best": "best", "tied with best": "tied with best", "below best": "below best", "same answers": "same answers",
+        "ceiling": "ceiling"}
+
+
+def cells(d):
+    """Table content as rows: ("head" | "group" | "row", [cells], bold?)."""
+    out = [("head", ["Option", d["metric"], "95% interval", d.get("n_head", "n"), "Verdict"], True)]
     for name, rows in d["groups"]:
         if name:
-            body.append(r"\hline \rule{0pt}{2.6ex}\textit{" + tex(name) + r"} &&&& \\")
+            out.append(("group", [name], False))
         for r in rows:
             k = r["digits"]
-            val = pct(r["mean"], k) + r"\%"
-            call = {"best": r"\textbf{best}", "tied with best": r"\text{tied with best}", "below best": r"\text{below best}", "same answers": r"\text{same answers}",
-                    "ceiling": r"\textit{ceiling}"}[r["call"]]
-            if r["call"] == "best":
-                val = r"\mathbf{" + val + "}"
-            body.append(rf"\text{{{tex(r['option'])}}} & {val} & {pct(r['lo'], k)}\text{{–}}{pct(r['hi'], k)}\% & \text{{{r['n']}}} & {call} \\")
-    return "\n".join([
-        "$$", r"\small\begin{array}{lrcrl}", r"\hline",
-        rf"\textbf{{Option}} & \textbf{{{tex(d['metric'])}}} & \textbf{{95% interval}} & \textbf{{{d.get('n_head', 'n')}}} & \textbf{{Verdict}} \\",
-        r"\hline", *body, r"\hline", r"\end{array}", "$$"])
+            out.append(("row", [r["option"], f"{pct(r['mean'], k)}%", f"{pct(r['lo'], k)}–{pct(r['hi'], k)}%", str(r["n"]),
+                                CALL[r["call"]]], r["call"] == "best"))
+    return out
 
 
-def markdown(ds):
+def table_png(rows, align, path, size=13):
+    """Booktabs-style table (top, mid and bottom rules, no vertical lines) drawn with matplotlib in a LaTeX-like serif."""
+    from matplotlib.font_manager import FontProperties
+    from matplotlib.lines import Line2D
+    from matplotlib.textpath import TextToPath
+    fonts = {w + st: FontProperties(family="STIXGeneral", size=size, weight=w, style=st)
+             for w in ("normal", "bold") for st in ("normal", "italic")}
+    width = lambda t, f: TextToPath().get_text_width_height_descent(t.replace("$", r"\$"), f, ismath=False)[0]
+    ncol = len(align)
+    colw = [max((width(c[i], fonts["bold" + "normal"]) for kind, c, _ in rows if kind != "group" and len(c) > i), default=0)
+            for i in range(ncol)]
+    gap, pad, line = 1.4 * size, 0.6 * size, 1.55 * size
+    group_w = max((width(c[0], fonts["normalitalic"]) for kind, c, _ in rows if kind == "group"), default=0)
+    W = max(sum(colw) + gap * (ncol - 1), group_w) + 2 * pad
+    H = line * len(rows) + 2 * pad + 0.5 * size * sum(kind == "group" for kind, _, _ in rows)
+    fig = plt.figure(figsize=(W / 72, H / 72), dpi=200)
+    fig.patch.set_facecolor("white")
+    X = lambda pt: pt / W
+    Y = lambda pt: 1 - pt / H
+    rule = lambda y, lw: fig.add_artist(Line2D([X(pad * 0.5), X(W - pad * 0.5)], [Y(y), Y(y)], color=INK, lw=lw))
+    xs, x = [], pad
+    for w in colw:
+        xs.append(x); x += w + gap
+    y = pad
+    rule(y, 1.1)
+    for i, (kind, c, bold) in enumerate(rows):
+        if kind == "group":
+            if i > 1:
+                rule(y + 0.15 * size, 0.5)
+            y += 0.5 * size
+            fig.text(X(pad), Y(y + line * 0.7), c[0], fontproperties=fonts["normalitalic"], color=INK)
+            y += line
+            continue
+        for j, (t, al) in enumerate(zip(c, align)):
+            f = fonts["bold" + "normal"] if kind == "head" or (bold and j in (1, ncol - 1)) else fonts["normalnormal"]
+            if kind == "row" and t == "ceiling":
+                f = fonts["normalitalic"]
+            xpos = {"l": xs[j], "r": xs[j] + colw[j], "c": xs[j] + colw[j] / 2}[al]
+            fig.text(X(xpos), Y(y + line * 0.7), t, fontproperties=f, color=INK, ha={"l": "left", "r": "right", "c": "center"}[al])
+        y += line
+        if kind == "head":
+            rule(y + 0.1 * size, 0.6)
+    rule(y + 0.25 * size, 1.1)
+    fig.savefig(path, dpi=200, facecolor="white")
+    plt.close(fig)
+    return round(W / 72 * 100)  # display width in px: half the 200-dpi image, so every table shows the same font size
+
+
+def md_table(rows, align):
+    """The same table as markdown text, for copying and screen readers."""
+    head = rows[0][1]
+    out = ["| " + " | ".join(head) + " |", "|" + "|".join({"l": ":--", "r": "--:", "c": ":-:"}[a] for a in align) + "|"]
+    for kind, c, bold in rows[1:]:
+        c = [f"*{c[0]}*"] + [""] * (len(head) - 1) if kind == "group" else [f"**{t}**" if bold and j in (1, len(c) - 1) else t
+                                                                           for j, t in enumerate(c)]
+        out.append("| " + " | ".join(c) + " |")
+    return "\n".join(out)
+
+
+def markdown(ds, prefix=""):
+    """prefix: path from the README to this folder ("" for experiments/README.md, "experiments/" for the project one)."""
+    TABLES.mkdir(exist_ok=True)
+    summary = [("head", ["#", "Decision", "Better option"], True)] + [("row", [str(i), d["title"], d["short"]], False)
+                                                                    for i, d in enumerate(ds, 1)]
+    sw = table_png(summary, "lll", TABLES / "summary.png")
     lines = ["## Results: which option was better",
              "",
              "Every number is an **absolute score on one scale: the % of questions answered right** (in the simulation, the "
@@ -200,15 +257,18 @@ def markdown(ds):
              "option was scored on the **same questions or seeds**. *Best* is the highest score. *Tied with best*: the "
              "difference with the best option, question by question (or seed by seed), has a 95% interval that includes 0. "
              "*Below best*: that whole interval is below 0. *Ceiling*: a yardstick that knows the answer, not an option. "
-             "↑ higher is better, ↓ lower is better; *n* = questions. Generated by `experiments/compare.py` from the saved runs; each "
-             "run is explained in [EXPERIMENTS.md](EXPERIMENTS.md).",
+             "*n* = questions. Generated by `experiments/compare.py` from the saved "
+             f"runs; each run is explained in [EXPERIMENTS.md]({prefix}EXPERIMENTS.md).",
              "",
-             "$$", r"\small\begin{array}{cll}", r"\hline",
-             r"\# & \textbf{Decision} & \textbf{Better option} \\", r"\hline"]
-    lines += [rf"{i} & \text{{{tex(d['title'])}}} & \text{{{tex(d['short'])}}} \\" for i, d in enumerate(ds, 1)]
-    lines += [r"\hline", r"\end{array}", "$$", "", "![](compare.png)", ""]
+             f'<img src="{prefix}tables/summary.png" alt="Summary: the better option for each of the 5 decisions" width="{sw}">',
+             "",
+             f"![Absolute scores with 95% intervals for every option]({prefix}compare.png)", ""]
     for i, d in enumerate(ds, 1):
-        lines += [f"### {i}. {d['title']}", "", d["setup"], "", latex(d), "", d["note"], ""]
+        rows = cells(d)
+        w = table_png(rows, "lrcrl", TABLES / f"decision-{i}.png")
+        lines += [f"### {i}. {d['title']}", "", d["setup"], "",
+                  f'<img src="{prefix}tables/decision-{i}.png" alt="Table: {d["title"]}" width="{w}">', "",
+                  d["note"], "", "<details><summary>Table as text</summary>", "", md_table(rows, "lrcrl"), "", "</details>", ""]
     return "\n".join(lines)
 
 
@@ -247,7 +307,8 @@ def check():
     assert [r["call"] for r in group({"a": [0.1] * 5, "b": [0.5] * 5}, "seeds", lower_is_better=True)] == ["best", "below best"]
     assert {r["call"] for r in group({"a": [0, 0], "b": [0, 0]}, "questions")} == {"same answers"}
     assert [r["call"] for r in group({"o": [1.0] * 5, "a": [0.5] * 5}, "seeds", ceiling="o")] == ["ceiling", "best"]
-    assert tex("95%") == "95%" and pct(0.5) == "50" and pct(0.9625, 1) == "96.2"
+    assert pct(0.5) == "50" and pct(0.9625, 1) == "96.2"
+    assert md_table([("head", ["a", "b"], True), ("group", ["g"], False), ("row", ["x", "1%"], True)], "lr").count("\n") == 3
 
 
 if __name__ == "__main__":
@@ -257,8 +318,7 @@ if __name__ == "__main__":
     (HERE / "results.md").write_text(md + "\n")
     plot(ds)
     readme = HERE.parent / "README.md"
-    block = ("<!-- results:start -->\n" + md.replace("](compare.png)", "](experiments/compare.png)")
-             .replace("](EXPERIMENTS.md)", "](experiments/EXPERIMENTS.md)") + "\n<!-- results:end -->")
+    block = "<!-- results:start -->\n" + markdown(ds, "experiments/") + "\n<!-- results:end -->"
     readme.write_text(re.sub(r"<!-- results:start -->.*<!-- results:end -->", lambda _: block, readme.read_text(), flags=re.S))
     from track import REGISTRY, render
     render([json.loads(l) for l in REGISTRY.read_text().splitlines()])
