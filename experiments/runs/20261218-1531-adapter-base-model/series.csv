@@ -1,0 +1,83 @@
+term,i,memory,greedy,pass_at_k,sample_rate,greedy_sql
+Rising Star,0,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeSatisfaction = 5
+Rising Star,1,none,False,False,0.0,SELECT EmployeeCount FROM employees ORDER BY EmployeeCount ASC
+Rising Star,2,none,False,False,0.0,SELECT T2.PerformanceRating FROM employees AS T1 INNER JOIN performance_ratings AS T2 ON T1.EmployeeNumber = T2.EmployeeNumber WHERE T1.Company = 'jargon'
+Rising Star,3,none,False,False,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE EmployeeSatisfaction = 5;
+```"
+Rising Star,4,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeSatisfaction = 5
+Rising Star,5,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE AND JobRole = 'Rising Star'
+Rising Star,6,none,False,False,0.0,SELECT COUNT(DISTINCT JobRole) FROM employees
+Rising Star,7,none,False,False,0.0,SELECT COUNT(DISTINCT EmployeeSatisfaction) FROM employees
+Rising Star,8,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeLevel = 'Star'
+Rising Star,9,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeSatisfaction = 5
+Flight Risk,0,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND BusinessTravel = 'Yes'
+Flight Risk,1,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND Gender = 'Male' AND JobRole = 'Software Engineer'
+Flight Risk,2,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND Gender = 'Male' AND JobRole = 'Sales Representative'
+Flight Risk,3,none,False,False,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE Attrition = TRUE AND BusinessTravel = 'No';
+```"
+Flight Risk,4,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND BusinessTravel = 'Flight'
+Flight Risk,5,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeSatisfaction > 75
+Flight Risk,6,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND Gender = 'Female'
+Flight Risk,7,none,False,False,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND BusinessTravel = 'Yes';
+```"
+Flight Risk,8,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND JobRole = 'Risk of Fuga'
+Flight Risk,9,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes'
+Stagnant Role,0,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Estancado'
+Stagnant Role,1,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Estancado'
+Stagnant Role,2,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes'
+Stagnant Role,3,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Estancado'
+Stagnant Role,4,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Estancado'
+Stagnant Role,5,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Estancado'
+Stagnant Role,6,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Manager' AND OverTime = TRUE
+Stagnant Role,7,none,False,False,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobRole = 'Estancado';
+```"
+Stagnant Role,8,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Stancado'
+Stagnant Role,9,none,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = FALSE AND OverTime = FALSE
+Rising Star,0,right,False,False,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,1,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,2,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,3,right,False,False,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1;
+```"
+Rising Star,4,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,5,right,False,True,0.25,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,6,right,False,False,0.0,SELECT COUNT(DISTINCT JobRole) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,7,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,8,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Rising Star,9,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1
+Flight Risk,0,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes'
+Flight Risk,1,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes'
+Flight Risk,2,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes'
+Flight Risk,3,right,False,False,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```"
+Flight Risk,4,right,False,True,0.125,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0
+Flight Risk,5,right,False,True,0.25,"```sql
+SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome > 5000 AND TrainingTimesLastYear = 0;
+```"
+Flight Risk,6,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes'
+Flight Risk,7,right,False,True,0.125,"```sql
+SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```"
+Flight Risk,8,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes'
+Flight Risk,9,right,False,False,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```"
+Stagnant Role,0,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5
+Stagnant Role,1,right,False,True,0.125,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5;
+```"
+Stagnant Role,2,right,False,True,0.25,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5
+Stagnant Role,3,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5
+Stagnant Role,4,right,False,True,0.125,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5
+Stagnant Role,5,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5
+Stagnant Role,6,right,False,False,0.0,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5
+Stagnant Role,7,right,False,True,0.125,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5;
+```"
+Stagnant Role,8,right,True,True,0.125,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5
+Stagnant Role,9,right,False,True,0.125,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5

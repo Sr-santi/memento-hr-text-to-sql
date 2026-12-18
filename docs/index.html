@@ -513,8 +513,14 @@ top_k = scored_cases[:k]</pre></div></li>
 <p><strong>No signal at cold start.</strong> The real planner got 0 of 96 sampled answers right without memory, so every GRPO update would be zero. A 0.5B local model with the rule shown: 7 of 30 questions had some right sample, 2.9% of samples, which is enough to learn “use the feedback’s rule, not the failed plan”.</p>
 <p><strong>Compute-bound here.</strong> One backward pass took 70–99 s on the laptop GPU. During training, at 06:54 the Mac panicked trying to sleep with 14 MB of memory free. The script now blocks sleep, checks free memory and caps GPU memory before it runs.</p>
 </div>
+<div>
+<h4>On a cloud T4: it works, with memory</h4>
+<div class="bars" id="bars-adapter"></div>
+<p class="src">Qwen2.5-Coder-0.5B, greedy SQL right. 200 GRPO steps on Hugging Face Jobs t4-small, 17.7 min, about US$0.12; only 28 steps changed the weights. Held-out = 12 paraphrases never trained on.</p>
+<p>It learned to <em>use</em> the rule memory shows it, not the glossary: without memory it still gets 0.</p>
 </div>
-<p class="note">Takeaway: with 3 terms, a list of every lesson learned so far beats retrieval and needs no training. Retrieval and a learned ranking only pay off once the lessons no longer fit in the prompt.</p>
+</div>
+<p class="note">Takeaway: an adapter makes a small model use its memory reliably, but it can’t replace the memory. With 3 terms, a list of every lesson learned so far beats retrieval and needs no training. Retrieval and a learned ranking only pay off once the lessons no longer fit in the prompt.</p>
 
 <h3 style="margin-top:28px">Experiment register</h3>
 <div class="scroll">
@@ -680,6 +686,7 @@ const pct = v => v.toFixed(2);
 bars("bars-sim", [["Cosine", .95], ["Notebook Q", .24, 1], ["Memento Q", .47], ["Cosine + Memento Q", .95]], pct, 1);
 bars("bars-err", [["0% errors", .95], ["10%", .87], ["20%", .81], ["30%", .74, 1]], pct, 1);
 bars("bars-cal", [["No cases", 0], ["Other terms only", 0], ["Right rule shown", 1, 1], ["Poisoned only", 0], ["Right + poisoned", .944]], pct, 1);
+bars("bars-adapter", [["Before, rule shown", 1 / 30], ["After, rule shown (held-out)", 1, 1], ["After, no memory (held-out)", 0]], pct, 1);
 bars("bars-modes", [["Glossary in prompt", 1], ["Lessons notes", .9, 1], ["Memento retrieval", 25 / 30], ["Course rule", .3]], pct, 1);
 bars("bars-real", [["Memento credit", 25 / 30, 1], ["Course rule", 9 / 30]], pct, 1);
 bars("bars-var", [["Oracle", 1], ["Cosine", .958], ["Cosine + MLP Q", .956], ["Cosine + looped tf", .961, 1], ["Looped tf, 1 pass", .955], ["MLP + replay", .876], ["MLP + exploration", .770], ["Looped tf alone", .412], ["Course rule", .302]], pct, 1);
@@ -698,6 +705,8 @@ const REG = [
  ["2026-12-18", "real-stream-approaches", "real", "Glossary in prompt, notes, Memento", "30/30, 27/30, 25/30"],
  ["2026-12-18", "adapter-trl-attempt", "unit", "TRL GRPO on the laptop?", "No step in 7 min; backward 70–99 s"],
  ["2026-12-18", "adapter-grpo-right-crash", "unit", "Why did the Mac restart?", "Sleep timeout panic with 14 MB free; guards added"],
+ ["2026-12-18", "adapter-base-model (T4)", "real", "Baseline on the cloud GPU", "Rule shown: greedy 1/30, pass@8 10/30"],
+ ["2026-12-18", "adapter-grpo-right", "real", "Harness adapter, 200 GRPO steps on a T4", "Held-out 12/12 with memory, 0/12 without; US$0.12"],
 ];
 $("reg").tBodies[0].innerHTML = REG.map(r => "<tr>" + r.map((c, i) => `<td${i < 2 ? ' class="nw"' : ""}>${esc(c)}</td>`).join("") + "</tr>").join("");
 bars("bars-data", [["Rising Star (right)", 30, 1], ["Without Attrition = 'No'", 47], ["PerformanceRating = 4 only", 226]], v => String(v), 226);

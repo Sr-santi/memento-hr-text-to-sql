@@ -1,0 +1,181 @@
+term,i,memory,greedy,pass_at_k,sample_rate,greedy_sql,split
+Rising Star,6,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE EducationField = 'Engineering' AND JobLevel > 5;
+```",held-out
+Rising Star,7,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE BusinessTravel = 'Yes' AND EducationField = 'Engineering';
+```",held-out
+Rising Star,8,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE Department = 'Estrella' AND EmployeeCount > 0;
+```",held-out
+Rising Star,9,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE EmployeeCount > 0 AND (EducationField = 'Business Travel' OR EducationField = 'High School');
+```",held-out
+Flight Risk,6,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE Age > 65 AND (EducationField = 'Business' OR EducationField = 'Professional') AND (EmployeeCount < 100);
+```",held-out
+Flight Risk,7,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE Age > 65 AND (EducationField = 'Business' OR EducationField = 'Professional') AND (EmployeeCount < 100);
+```",held-out
+Flight Risk,8,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE EmployeeCount > 0 AND (EducationField = 'Business Travel' OR EducationField = 'Over18');
+```",held-out
+Flight Risk,9,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE Age > 65 AND (EducationField = 'Doctor' OR EducationField = 'PhD') AND (EmployeeCount < 100);
+```",held-out
+Stagnant Role,6,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Manager' AND OverTime = TRUE;
+```",held-out
+Stagnant Role,7,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Estacionado';
+```",held-out
+Stagnant Role,8,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Estacionado';
+```",held-out
+Stagnant Role,9,none,False,True,0.125,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE Over18 = 'Yes' AND YearsWithCurrManager = 0;
+```",held-out
+Rising Star,6,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",held-out
+Rising Star,7,right,True,True,0.875,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",held-out
+Rising Star,8,right,True,True,0.75,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",held-out
+Rising Star,9,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",held-out
+Flight Risk,6,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",held-out
+Flight Risk,7,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",held-out
+Flight Risk,8,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",held-out
+Flight Risk,9,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",held-out
+Stagnant Role,6,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",held-out
+Stagnant Role,7,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",held-out
+Stagnant Role,8,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",held-out
+Stagnant Role,9,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",held-out
+Rising Star,0,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE EducationField = 'EducationField' AND JobRole = 'JobRole' AND JobLevel = 'JobLevel' AND Over18 = 'Over18' AND YearsInCurrentRole = 'YearsInCurrentRole';
+```",train
+Rising Star,1,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE DistanceFromHome > 0 AND BusinessTravel = 'Yes';
+```",train
+Rising Star,2,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE BusinessTravel = 'Ascension';
+```",train
+Rising Star,3,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE JobLevel = 5 AND JobRole = 'Manager';
+```",train
+Rising Star,4,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE EmployeeCount >= 5 AND PerformanceRating >= 7;
+```",train
+Rising Star,5,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE Age > 30 AND (EmployeeCount > 0 OR (EmployeeCount = 0 AND PerformanceRating > 5));
+```",train
+Flight Risk,0,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE Age > 65 AND (EducationField = 'Business' OR EducationField = 'Professional') AND (EmployeeCount < 100);
+```",train
+Flight Risk,1,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE (EmployeeCount > 0 AND (PerformanceRating >= 5 OR PerformanceRating <= 7)) AND (Gender = 'Male' OR Gender = 'Female');
+```",train
+Flight Risk,2,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE (EducationField = 'Business' AND Education = 3) OR (EducationField = 'Engineering' AND Education = 4);
+```",train
+Flight Risk,3,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE Age > 65 AND (EducationField = 'Business' OR EducationField = 'Professional') AND (EmployeeCount < 100);
+```",train
+Flight Risk,4,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE BusinessTravel = 'Flight Risk';
+```",train
+Flight Risk,5,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE EnvironmentSatisfaction > 5 AND JobSatisfaction > 7;
+```",train
+Stagnant Role,0,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Estacionado';
+```",train
+Stagnant Role,1,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Estacionado';
+```",train
+Stagnant Role,2,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE EmployeeCount > 0 AND Department = 'Sales';
+```",train
+Stagnant Role,3,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Estacionado';
+```",train
+Stagnant Role,4,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Estacionado';
+```",train
+Stagnant Role,5,none,False,False,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Estacionado';
+```",train
+Rising Star,0,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",train
+Rising Star,1,right,True,True,0.875,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",train
+Rising Star,2,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",train
+Rising Star,3,right,True,True,0.875,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",train
+Rising Star,4,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",train
+Rising Star,5,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",train
+Flight Risk,0,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",train
+Flight Risk,1,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",train
+Flight Risk,2,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",train
+Flight Risk,3,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",train
+Flight Risk,4,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",train
+Flight Risk,5,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",train
+Stagnant Role,0,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",train
+Stagnant Role,1,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",train
+Stagnant Role,2,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",train
+Stagnant Role,3,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",train
+Stagnant Role,4,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",train
+Stagnant Role,5,right,True,True,1.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",train

@@ -4,7 +4,7 @@ This is the long version of the register in [README.md](README.md): for each run
 
 The thread in one paragraph: the agent fixes the PDF test through **memory** (E3). The planner turned out to copy whatever memory shows (E4), and our evaluator turned out to be exact (E5). Those two facts left the Q-network almost nothing to learn. A looped transformer, replay and exploration did not beat plain cosine similarity (E6–E8), and a real run agreed with the simulation (E9).
 
-Second round (2026-12-18), prompted by Hugging Face's [harness adapters](https://huggingface.co/blog/qwen4-harness-adapters): instead of learning *which memories to show*, train the LLM itself inside the harness (LoRA weights + GRPO, base model frozen). E10, E11, E13 and E14 test that on a laptop, and E12 compares other ways of carrying the glossary to the planner. Short version: GRPO gets **no signal** at cold start (0 passes in 96 samples, E10). With memory a small model gets a weak signal (E11), but training it on this laptop stalled (E13) and then crashed the machine (E14). The simplest option, putting every lesson learned so far in the prompt, beat retrieval on the real stream (E12).
+Second round (2026-12-18), prompted by Hugging Face's [harness adapters](https://huggingface.co/blog/qwen4-harness-adapters): instead of learning *which memories to show*, train the LLM itself inside the harness (LoRA weights + GRPO, base model frozen). E10, E11, E13 and E14 test that on a laptop, and E12 compares other ways of carrying the glossary to the planner. Short version: GRPO gets **no signal** at cold start (0 passes in 96 samples, E10). With memory a small model gets a weak signal (E11), but training it on this laptop stalled (E13) and then crashed the machine (E14). On a cloud T4, 200 GRPO steps took the small model from 1/30 to 30/30 with memory, and it stayed at 0 without memory, for about US$0.12 (E15–E16). The simplest option, putting every lesson learned so far in the prompt, beat retrieval on the real stream (E12).
 
 ## Concepts used below
 
@@ -381,13 +381,67 @@ Files: [runs/20261218-0630-adapter-trl-attempt](runs/20261218-0630-adapter-trl-a
 
 Files: [runs/20261218-0654-adapter-grpo-right-crash](runs/20261218-0654-adapter-grpo-right-crash/).
 
+## E15 · adapter-base-model on a cloud T4 (2026-12-18, local model in the cloud)
+
+**Question.** The same before-training check as E11, now on the GPU the training will use (Hugging Face Jobs, `t4-small`, Tesla T4). It gives the baseline for E16 on the same hardware.
+
+**How.** `hf_job.py` runs `adapter.py base` in the job. One difference from E11: float16 instead of bfloat16, because the T4 doesn't support bf16. Git commit `d79d039`.
+
+**Result.**
+
+| Memory | Greedy right | pass@8 | Samples right |
+|---|---|---|---|
+| none | 0/30 | 0/30 | 0% |
+| right | 1/30 | 10/30 | 5.4% |
+
+It took 92 s.
+
+**What it teaches.** The same picture as on the Mac (E11: 0, 7/30, 2.9%). The small differences come from float16 vs bf16 and from random sampling. It is a weak but real signal with memory, and none without.
+
+Files: [runs/20261218-1531-adapter-base-model](runs/20261218-1531-adapter-base-model/).
+
+## E16 · adapter-grpo-right (2026-12-18, local model in the cloud)
+
+**Question.** The harness adapter itself. Does GRPO + LoRA teach the small model to use what the harness shows it, and does that carry over to paraphrases it never trained on?
+
+**How.**
+- **Training:** the minimal GRPO loop from E13, 200 steps. Each step takes 1 training question (paraphrases 0–5, so 18 questions) with memory = right, 8 samples at temperature 1, and reward 1 if the SQL count is right. The advantage is reward minus the group mean. One AdamW step (lr 1e-4) on the LoRA weights (r = 16, all linear layers), no KL. The update is skipped when all 8 samples get the same reward.
+- **After training:** greedy answers and pass@8 on the 12 held-out paraphrases (6–9) and on the 18 training ones, with and without memory.
+- **Where:** Hugging Face Jobs `t4-small`, job `6b25512fb24e6835cb57bbec`, commit `d79d039`.
+- **Time and cost:** 17.7 min from start to finish (10.3 of them training), at US$0.0067 per minute, so **about US$0.12**.
+
+**Result.**
+
+| Steps | 1–20 | 21–40 | 41–60 | 61–80 | 81–140 | 141–200 |
+|---|---|---|---|---|---|---|
+| Mean reward | 0.11 | 0.34 | 0.75 | 0.98 | 1.00 | 0.98–0.99 |
+| Steps that updated | 5 | 8 | 8 | 1 | 0 | 6 |
+
+| After training | Greedy right | pass@8 | Samples right |
+|---|---|---|---|
+| held-out, memory = right | **12/12** | 12/12 | 96.9% |
+| train, memory = right | 18/18 | 18/18 | 98.6% |
+| held-out, no memory | 0/12 | 1/12 | 1.0% |
+| train, no memory | 0/18 | 0/18 | 0% |
+
+![](runs/20261218-1546-adapter-grpo-right/reward.png)
+
+**What it teaches.**
+- **The adapter works for what it can learn.** Greedy accuracy with memory went from 1/30 (E15) to 30/30, including the 12 paraphrases it never saw. Only **28 of the 200 steps** changed the weights; the rest had all-equal rewards, so their update was zero. After about step 75, nearly every group was all right, so learning stopped by itself. GRPO stops once there is nothing left to contrast.
+- **It learned to use the harness, not the glossary.** Without memory it is still 0 greedy. It learned the behaviour E11 showed it lacked: take the rule from the feedback, not the failed plan. This is the blog's idea at small scale: the adapter tunes the model to *its* harness.
+- **Together with E10, this marks the line.** RL on the model can sharpen a behaviour that already happens sometimes (5% of samples). It can't create knowledge that never shows up in a sample (0/96 without memory). Memory provides the knowledge, and the adapter makes a small model use it reliably.
+- **Caveat:** the held-out questions are new wordings of the same 3 rules. The model may have learned "when the case mentions Rising Star, write *this* rule" rather than "copy whatever rule the feedback states". The test: evaluate with a changed glossary (new thresholds) shown in the feedback. If it copies the new rule, it really reads the feedback.
+
+Files: `hf_job.py`, `hf_pull.py`, [runs/20261218-1546-adapter-grpo-right](runs/20261218-1546-adapter-grpo-right/) (`series.csv`: each step's reward and whether it updated; `eval.csv`: every greedy SQL). The LoRA weights (about 35 MB) are in `runs/_adapters/lora-right` (git-ignored) and in the bucket `hf://buckets/santiRios/memento-hr-runs`.
+
 ---
 
 ## What we know now, and what we don't
 
 | Known (measured) | Not known |
 |---|---|
-| The planner copies the shown rule (18/18) and never finds it alone (0/18, and 0/96 when sampled) | Whether a GRPO harness adapter on a small model learns to use the feedback (E14 crashed before any step) |
+| The planner copies the shown rule (18/18) and never finds it alone (0/18, and 0/96 when sampled) | Whether the adapter reads the feedback or memorized 3 rules (changed-glossary test) |
+| A GRPO harness adapter takes a 0.5B model from 1/30 to 30/30 with memory, in 28 updates and about US$0.12 (E16); without memory it stays at 0 | Whether a stronger hosted planner gains anything from an adapter (it is already 18/18 with memory) |
 | Memento's 2 late real misses are retrieval errors (E12) | Whether feedback-in-the-embedding (E8) fixes them on the real stream |
 | Lessons-in-prompt 27/30 > retrieval 25/30 > course rule 9/30; glossary in prompt 30/30 | Where notes stop fitting the prompt (how many terms) |
 | Our evaluator named the right term 36/36 | The course's LLM-judge error rate |
@@ -398,7 +452,7 @@ Files: [runs/20261218-0654-adapter-grpo-right-crash](runs/20261218-0654-adapter-
 **Next experiments that would teach the most:**
 1. ~~Log which cases were shown in `real_stream.py`~~: done in E12. They were retrieval errors.
 2. Embed question + plan + feedback (E8) and re-run the real stream, to see if it removes the 2 retrieval misses.
-3. Re-run the GRPO adapter on a cloud GPU: `hf_job.py` on Hugging Face Jobs (t4-small, $0.40/h, about 20 min, so about US$0.13 per run at 2026-12-18 prices). `hf_pull.py` merges the results into this register.
+3. ~~Re-run the GRPO adapter on a cloud GPU~~: done in E15–E16 on Hugging Face Jobs (US$0.12). Next: the changed-glossary test, which needs about 2 min of T4 time, so about US$0.02.
 4. Measure the course's LLM judge the way E5 measured Jev.
 5. Add many look-alike glossary terms, so that similar stops meaning useful. That is the only setting where a learned ranking has room to win.
 
