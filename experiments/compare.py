@@ -87,7 +87,8 @@ def decisions():
     ok = lambda df, m: df[df["mode"] == m].sort_values("step").reward.values
     out.append(dict(
         title="How should the planner get the glossary?", short="Glossary in prompt (or notes)",
-        setup="Real LLM, the same 30-question stream for every option, exact evaluator. Runs E9 and E12.",
+        setup="Real LLM, the same 30-question stream for every option, exact evaluator. "
+              "Source: [[E9|course rule vs Memento]] and [[E12|four ways on the same stream]].",
         metric="Right",
         groups=[("", group({"Full glossary in the prompt": ok(e12, "glossary"), "Lessons notes in the prompt": ok(e12, "notes"),
                             "Memento retrieval": ok(e12, "memento"), "Course rule (notebook credit)": ok(e9, "notebook")}, "questions"))],
@@ -104,17 +105,18 @@ def decisions():
     out.append(dict(
         title="Which retriever should pick the cases shown?", short="Cosine similarity",
         setup="Simulated stream of 60 questions, evaluator wrong 30% of the time, 40 test seeds (1000-1039) no setting "
-              "was tuned on, same random draws for every option. Score = questions 41-60 right, mean over seeds. Run E17.",
+              "was tuned on, same random draws for every option. Score = questions 41-60 right, mean over seeds. "
+              "Source: [[E17|retrievers on fresh test seeds]].",
         metric="Right, q. 41-60", n_head="Seeds",
         groups=[("", group({names[k]: by(k) for k in names}, "seeds", n_label="40", ceiling=names["oracle"]))],
         note="The oracle is the ceiling, not an option: it knows which case is right. Every learned Q-network is at best "
-             "tied with plain cosine; E7 (seeds 0-39) agrees."))
+             "tied with plain cosine; [[E7|the first comparison]] (seeds 0-39) agrees."))
 
     c = series("planner-calibration")
     cond = lambda k: c[c.condition == k].sort_values(["term", "question"]).success.values
     out.append(dict(
         title="What does the planner need to see in memory?", short="The right rule",
-        setup="Real LLM, the same 18 questions under each condition. Run E4.",
+        setup="Real LLM, the same 18 questions under each condition. Source: [[E4|planner calibration]].",
         metric="Right",
         groups=[("", group({"The right rule": cond("right"), "Right rule + a wrong (poisoned) rule": cond("mixed"),
                             "Nothing": cond("none"), "Cases about other terms": cond("other"),
@@ -139,7 +141,7 @@ def decisions():
     out.append(dict(
         title="Does a GRPO-trained LoRA adapter help a small model?", short="Yes, with memory",
         setup="Qwen2.5-Coder-0.5B, greedy SQL, test questions never trained on; validation picked the checkpoint. "
-              "Base model = E18, adapter = E19 (3 seeds).",
+              "Source: [[E18|base model]] and [[E19|adapter, 3 seeds]].",
         metric="Right", groups=groups,
         note="The adapter copies whatever rule memory shows, even changed thresholds and terms it never saw. "
              "Without memory both score 0."))
@@ -157,7 +159,7 @@ def decisions():
                              "seeds", lower_is_better=True, n_label="40")))
     out.append(dict(
         title="What text should a case's embedding hold?", short="Question + plan + feedback",
-        setup="Simulated, cosine retriever, the same 40 seeds for both texts. Run E8.",
+        setup="Simulated, cosine retriever, the same 40 seeds for both texts. Source: [[E8|feedback in the case text]].",
         metric="Share", n_head="Seeds", groups=groups,
         note="Adding the evaluator's feedback halves the questions shown a wrong rule. The gain in questions right is "
              "clear at 10% evaluator error and within noise at 30%."))
@@ -244,6 +246,16 @@ def md_table(rows, align):
     return "\n".join(out)
 
 
+def slug(heading):  # GitHub's anchor for a markdown heading
+    return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
+
+
+def links(text, prefix):
+    """[[E9|words]] -> [words](EXPERIMENTS.md#<that run's section>): readable names, the run number only in the link."""
+    heads = {m.group(1): slug(m.group(0)[3:]) for m in re.finditer(r"^## (E\d+) ·.*$", (HERE / "EXPERIMENTS.md").read_text(), re.M)}
+    return re.sub(r"\[\[(E\d+)\|([^\]]+)\]\]", lambda m: f"[{m.group(2)}]({prefix}EXPERIMENTS.md#{heads[m.group(1)]})", text)
+
+
 def markdown(ds, prefix=""):
     """prefix: path from the README to this folder ("" for experiments/README.md, "experiments/" for the project one)."""
     TABLES.mkdir(exist_ok=True)
@@ -269,8 +281,8 @@ def markdown(ds, prefix=""):
              "| Setup | What answers | Questions scored | Repeats | Cost |",
              "|:--|:--|:--|:--|:--|",
              "| Real LLM | the notebook's planner and executor (gemini-3.1-flash-lite) | a stream of 30 questions, the same "
-             "order for every option; or 18 fixed questions (E4) | 1 run | US$0.02–0.03 per run |",
-             "| Simulation | real embeddings, a planner that succeeds at the rates measured with the real LLM (E4), an "
+             "order for every option; or 18 fixed questions |  1 run | US$0.02–0.03 per run |",
+             "| Simulation | real embeddings, a planner that succeeds at the rates [[E4|measured with the real LLM]], an "
              "evaluator wrong 0–30% of the time | questions 41–60 of a 60-question stream | 40 seeds | free |",
              "| Small model | Qwen2.5-Coder-0.5B writing the SQL, before and after LoRA + GRPO training (cloud T4) | 6 test "
              "questions, 6 with changed rules, 12 about new terms | 3 seeds | US$0.08 per seed |",
@@ -296,10 +308,10 @@ def markdown(ds, prefix=""):
     for i, d in enumerate(ds, 1):
         rows = cells(d)
         w = table_png(rows, "lrcrl", TABLES / f"decision-{i}.png")
-        lines += [f"### {i}. {d['title']}", "", d["setup"], "",
+        lines += [f"### {i}. {d['title']}", "", links(d["setup"], prefix), "",
                   f'<img src="{prefix}tables/decision-{i}.png" alt="Table: {d["title"]}" width="{w}">', "",
-                  d["note"], "", "<details><summary>Table as text</summary>", "", md_table(rows, "lrcrl"), "", "</details>", ""]
-    return "\n".join(lines)
+                  links(d["note"], prefix), "", "<details><summary>Table as text</summary>", "", md_table(rows, "lrcrl"), "", "</details>", ""]
+    return links("\n".join(lines), prefix)
 
 
 def plot(ds):
@@ -337,6 +349,7 @@ def check():
     assert [r["call"] for r in group({"a": [0.1] * 5, "b": [0.5] * 5}, "seeds", lower_is_better=True)] == ["best", "below best"]
     assert {r["call"] for r in group({"a": [0, 0], "b": [0, 0]}, "questions")} == {"same answers"}
     assert [r["call"] for r in group({"o": [1.0] * 5, "a": [0.5] * 5}, "seeds", ceiling="o")] == ["ceiling", "best"]
+    assert slug("E9 · real-stream-30 (2026-12-17, real LLM)") == "e9--real-stream-30-2026-12-17-real-llm"
     assert pct(0.5) == "50" and pct(0.9625, 1) == "96.2"
     assert md_table([("head", ["a", "b"], True), ("group", ["g"], False), ("row", ["x", "1%"], True)], "lr").count("\n") == 3
 
