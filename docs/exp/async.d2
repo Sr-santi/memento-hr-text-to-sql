@@ -1,0 +1,27 @@
+# Late (off-policy) samples and the correction. Source: experiments/async_rl.py, 2026-12-22.
+vars: {d2-config: {layout-engine: elk; theme: 0; pad: 24}}
+style.fill: "#fbfbf2"
+title: "Late samples: answers come from old weights, the update hits new ones" {shape: text; near: top-center; style.font-size: 26}
+classes: {
+  step: {width: 320; height: 120; style: {font-size: 21; border-radius: 10; stroke-width: 2; fill: "#ffffff"; stroke: "#0d1c24"}}
+  old: {width: 320; height: 120; style: {font-size: 21; border-radius: 10; stroke-width: 2; fill: "#fde3d3"; stroke: "#f47230"}}
+  fix: {width: 320; height: 120; style: {font-size: 21; border-radius: 10; stroke-width: 2; fill: "#fde7f1"; stroke: "#d6127e"}}
+}
+flow: "" {
+  grid-rows: 2
+  grid-columns: 3
+  horizontal-gap: 90
+  vertical-gap: 130
+  style: {fill: transparent; stroke: transparent}
+  gen: "1 · Generate 32 answers\nwith the weights of\nN steps ago" {class: old}
+  ver: "2 · Verifier (code)\nreward per answer" {class: step}
+  q: "3 · Queue\nanswer, reward, and the\nprobability it had when sampled" {class: step}
+  upd: "5 · GRPO step\nchanges the current\nLoRA weights" {class: step}
+  w: "4 · Correction\nw = min(p now / p sampled, 2)\nstep size × ESS" {class: fix}
+  pad: "" {style.opacity: 0; width: 320; height: 120}
+}
+flow.gen -> flow.ver
+flow.ver -> flow.q
+flow.q -> flow.w
+flow.w -> flow.upd
+flow.upd -> flow.gen: "new weights, N steps later" {style.stroke-dash: 5}

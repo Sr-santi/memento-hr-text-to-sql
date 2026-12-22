@@ -6,6 +6,8 @@ The thread in one paragraph: the agent fixes the PDF test through **memory** (E3
 
 Second round (2026-12-18), prompted by Hugging Face's [harness adapters](https://huggingface.co/blog/qwen4-harness-adapters): instead of learning *which memories to show*, train the LLM itself inside the harness (LoRA weights + GRPO, base model frozen). E10, E11, E13 and E14 test that on a laptop, and E12 compares other ways of carrying the glossary to the planner. Short version: GRPO gets **no signal** at cold start (0 passes in 96 samples, E10). With memory a small model gets a weak signal (E11), but training it on this laptop stalled (E13) and then crashed the machine (E14). On a cloud T4, GRPO taught the small model to use the rule its memory shows (E15–E16). A split audit then found two leaks, and both were re-tested cleanly: no learned Q-network beats cosine on fresh seeds (E17), and on clean test sets the adapter copies even changed rules (18/18) and rules for new terms (35/36), over 3 seeds, while staying at 0 without memory (E18–E19). The simplest option, putting every lesson learned so far in the prompt, beat retrieval on the real stream (E12).
 
+Third round (2026-12-22): can the adapter train asynchronously, on samples written by slightly older weights? E20 checks whether our earlier runs already had that kind of error (a mild one, from the sampler settings). E21 trains on samples 0, 2 and 8 steps late: 2 is safe, 8 breaks training.
+
 ## Concepts used below
 
 | Term | Meaning here |
@@ -29,6 +31,9 @@ Second round (2026-12-18), prompted by Hugging Face's [harness adapters](https:/
 | **Harness adapter** | Small LoRA weights trained with RL *inside* the agent's harness (its prompts, tools, verifier) while the base model stays frozen ([HF blog, 2026-12-18](https://huggingface.co/blog/qwen4-harness-adapters)). |
 | **LoRA** | Low-rank adaptation: add two thin matrices next to each weight matrix and train only those (here about 1% of the weights). |
 | **GRPO** | Group relative policy optimization: sample G answers to the same prompt, reward each, push up the ones above the group mean and down the ones below. Advantage $A_i = r_i - \bar r$ (Dr. GRPO form, no division by the std). If all G get the same reward, every $A_i = 0$ and nothing is learned. |
+| **Off-policy** | Training on samples that a different version of the model wrote (older weights, or other sampling settings). GRPO assumes the samples come from the model being updated. |
+| **Late by N steps** | The samples used at step t were written by the weights of step t − N. Async RL makes samples late because writing and training run at the same time. |
+| **ESS** | Effective sample size: the share of a batch that still counts after down-weighting answers the current model would no longer write. 1 = all of it. |
 | **pass@k** | Whether at least one of k samples is right. For GRPO, a question with pass@k = 0 gives zero learning signal. |
 | **Rule of three** | If 0 of n tries fail, the 95% upper bound on the failure rate is about 3/n. |
 
@@ -71,6 +76,9 @@ where $\hat p$ is the measured accuracy and $n$ the number of questions. It stay
 | E19 test, changed rule shown | 18/18 | 100% | 82%–100% |
 | E19 test, new term shown | 35/36 | 97% | 86%–100% |
 | E19 test, no memory | 0/18 | 0% | 0%–18% |
+| E21 test, rule shown, fresh or 2 steps late (each) | 72/72 | 100% | 95%–100% |
+| E21 test, rule shown, 8 steps late | 34/72 | 47% | 36%–59% |
+| E21 test, rule shown, 8 steps late, corrected | 48/72 | 67% | 55%–76% |
 
 **Which data each run learned from, chose with, and was scored on.** We audited every run for this (2026-12-18). Two runs had a leak, and both now have a clean re-test.
 
@@ -81,6 +89,8 @@ where $\hat p$ is the measured accuracy and $n$ the number of questions. It stay
 | E6 → E7 bench | Q-network, online | test-then-train inside each stream | learning rate, on seeds 0–19 (E6) | seeds 0–39 (E7) | **no**: 20 of the 40 test seeds chose the learning rate. Re-tested on seeds 1000–1039 in E17 |
 | E16 adapter | LoRA weights | paraphrases 0–5 | nothing (steps and lr fixed in advance) | paraphrases 6–9 | **no**: training prompts quoted paraphrases 6–9 inside the memory cases, and test used the same 3 rules. Re-done in E18–E19 |
 | E18–E19 adapter v2 | LoRA weights | paraphrases 0–5 | checkpoint, on paraphrases 6–7 | paraphrases 8–9, changed rules, new terms | yes; `adapter.py check` asserts no prompt quotes another split |
+| E20 sampler check | nothing (evaluation only) | – | – | 8 training questions × 8 samples | yes |
+| E21 late samples | LoRA weights | paraphrases 0–5 | nothing (last step; steps and lr fixed in advance) | same test sets as E19 | yes |
 
 ![](../docs/exp/splits.png)
 
@@ -635,6 +645,69 @@ The only test miss: seed 2, Burnout Risk, wrote `WorkLifeBalance > 2` where the 
 
 Files: `adapter.py`, `hf_job.py`, `plots.py` (`adapter_v2`), [seed 1](runs/20261218-1626-adapter-v2-grpo-seed1/), [seed 2](runs/20261218-1639-adapter-v2-grpo-seed2/), [seed 3](runs/20261218-1651-adapter-v2-grpo-seed3/). Each holds `series.csv` (every step), `val.csv` (validation curve), `eval.csv` (every greedy SQL per set) and `reward.png`. The LoRA weights are in `runs/_adapters/lora-v2-right-seed*` (git-ignored) and in the bucket.
 
+## E20 · sampler-mismatch (2026-12-22, local model in the cloud)
+
+**Question.** GRPO assumes the samples come from the model being trained. Did ours? In other words, did E16 and E19 already have an off-policy error?
+
+**How.** For 64 sampled answers (8 training questions × 8), compare the probability the generator really used with the probability the training loss assumes. Same weights on both sides, so any gap comes from the sampler. `async_rl.py base` on an A10G.
+
+**Result.**
+
+| Sampler | Mean gap per answer, abs(log ratio) | Largest gap |
+|---|---|---|
+| What E16 and E19 used: `temperature=1.0` only | 0.97 | 1.87 |
+| Plain sampling: also `top_p=1, top_k=0, repetition_penalty=1` | 0.00 | 0.00 |
+
+**What it teaches.**
+- **Yes, we had one, from the sampler and not from late weights.** `generate()` silently kept the model's own defaults (top_p 0.8, top_k 20, repetition penalty 1.05). A gap of 0.97 means the probability was off by a factor of about 2.6 per answer.
+- **It did not change E19's conclusion.** E21 trains both ways: 72/72 test answers right with either sampler. The old sampler's training reward even rose faster, probably in part because that reward is measured on its own filtered, safer samples. Greedy scores of the untrained model are also the same with and without the defaults (5/36).
+- **Weights were never late in E16 and E19:** one update per batch, on samples from the current weights.
+- The Q-network with replay (E7, E17) learns from old records by design. We did not measure whether that is why it lost to plain cosine.
+
+![](runs/20261222-1151-sampler-mismatch/mismatch.png)
+
+Files: [runs/20261222-1151-sampler-mismatch](runs/20261222-1151-sampler-mismatch/).
+
+## E21 · async-sql (2026-12-22, local model in the cloud)
+
+**Question.** Async RL lets one GPU write samples while another trains, so samples arrive late, written by older weights. How late is too late, and does a correction help?
+
+**How.** The E19 task and test sets, 0.5B model, 40 steps of 4 questions × 8 samples, LoRA r 16, AdamW lr 1e-4, seeds 1–3, one A10G. Every option starts from the same weights and sees the same questions. Lateness is simulated exactly: the batch trained at step $t$ is written with the weights of step $t - N$. The last step is scored; no checkpoint is picked.
+
+![](../docs/exp/async.png)
+
+The correction weights each answer $y_i$ and shrinks the step when few answers still count:
+
+$$w_i = \min\left(\frac{\pi_{\text{now}}(y_i \mid x)}{\pi_{\text{gen}}(y_i \mid x)},\ 2\right), \qquad \text{ESS} = \frac{\left(\sum_{i=1}^{n} w_i\right)^2}{n\sum_{i=1}^{n} w_i^2}, \qquad \text{lr}_t = \text{lr}\cdot\text{ESS}$$
+
+- $\pi_{\text{now}}$: the weights being trained; $\pi_{\text{gen}}$: the older weights that wrote the answer; $x$: the prompt;
+- $w_i$: how much the answer still counts, capped at 2 so one answer can't dominate; it multiplies the advantage $A_i$;
+- $n$: answers in the batch (32); ESS: the share of the batch that still counts (1 = all);
+- the learning rate is scaled, not the gradient, because Adam divides the gradient's scale away.
+
+**Result.** Test answers right with the rule in memory (original, changed and new rules; 24 questions × 3 seeds):
+
+| Option | Right | Per seed (of 24) | Mean ESS |
+|---|---|---|---|
+| Fresh samples | 72/72 | 24, 24, 24 | 1.00 |
+| Fresh, old sampler (E19's) | 72/72 | 24, 24, 24 | 0.94 |
+| **2 steps late** | **72/72** | 24, 24, 24 | 0.77 |
+| 8 steps late | 34/72 | 20, 14, 0 | 0.40 |
+| 8 steps late, corrected | 48/72 | 24, 24, 0 | 0.71 |
+
+For reference, on the same 24 questions the E19 adapter (150 steps) got 71/72 and the untrained model 5/24.
+
+![](runs/20261222-1201-async-sql/curves.png)
+
+**What it teaches.**
+- **2 steps late is safe here, only slower to learn; 8 is not.** At 8 steps the model being trained no longer resembles the one that wrote the samples, and it is likely pushed by evidence that no longer applies until its SQL breaks.
+- **The correction helps but is no guarantee:** 2 of 3 seeds recovered fully, one still collapsed to 0. Keeping samples fresh is the real fix. This agrees with [Song et al., 2026](https://arxiv.org/abs/2607.01083): the highest safe learning rate falls as samples get older.
+- **ESS is the warning light.** It is cheap to compute at every step, and it averaged 0.40 at 8 steps late against 0.77 at 2.
+- **Time and cost:** 73.9 min of A10G in 8 jobs at US$1.00/h, **about US$1.23**, including the two jobs that crashed.
+- **Incident:** two of the first three jobs stopped when a collapsed model wrote an `AVG` over no rows and the verifier could not turn NaN into a count. `adapter.answer` now scores that as wrong, and only the lost options were re-run, with the same seeds.
+
+Files: `async_rl.py`, `async_report.py` (raw files from the cloud go to `runs/_async/`, git-ignored), [runs/20261222-1201-async-sql](runs/20261222-1201-async-sql/).
+
 ---
 
 ## What we know now, and what we don't
@@ -649,13 +722,15 @@ Files: `adapter.py`, `hf_job.py`, `plots.py` (`adapter_v2`), [seed 1](runs/20261
 | Cosine is within 0.012 of the oracle when the evaluator is right (simulated) | The best K; behaviour with many look-alike terms or hundreds of cases |
 | Looped transformer, replay and exploration don't beat cosine at 60 questions, also on fresh test seeds (E17) | Whether a learned Q pays off after thousands of questions |
 | The course's credit rule loses ~2 of 3 answers (simulated 0.30, real 0.30) | |
+| GRPO tolerates samples 2 steps late and breaks at 8 (E21) | Where between 2 and 8 it breaks, and at other learning rates |
 
 **Next experiments that would teach the most:**
 1. ~~Log which cases were shown in `real_stream.py`~~: done in E12. They were retrieval errors.
 2. Embed question + plan + feedback (E8) and re-run the real stream, to see if it removes the 2 retrieval misses.
 3. ~~Re-run the GRPO adapter on a cloud GPU~~: done in E15–E16, then redone on clean splits with 3 seeds and the changed-glossary and new-term tests in E18–E19 (US$0.46 of cloud time in all on 2026-12-18).
-4. Measure the course's LLM judge the way E5 measured Jev.
-5. Add many look-alike glossary terms, so that similar stops meaning useful. That is the only setting where a learned ranking has room to win.
+4. Find where between 2 and 8 late steps the adapter breaks, and whether a lower learning rate moves that point.
+5. Measure the course's LLM judge the way E5 measured Jev.
+6. Add many look-alike glossary terms, so that similar stops meaning useful. That is the only setting where a learned ranking has room to win.
 
 ## How to add a run
 
