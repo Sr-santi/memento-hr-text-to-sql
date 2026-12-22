@@ -60,3 +60,15 @@ $$w_i = \min\left(\frac{\pi_{\text{now}}(y_i \mid x)}{\pi_{\text{gen}}(y_i \mid 
 - the limit of 2 prevents one sample from dominating the batch;
 - $n = 32$ samples per batch; ESS is between 0 and 1, and equals 1 when all the samples count equally;
 - the learning rate is reduced instead of the gradient, because the Adam optimizer normalizes the scale of the gradient.
+
+## 7. LoRA adapter
+
+Each linear layer of the model multiplies its input $x$ by a matrix $W$. The adapter adds a second term with two small matrices:
+
+$$h = W x + \frac{\alpha}{r} B A x$$
+
+- $W$: original matrix, $d_{\text{out}} \times d_{\text{in}}$, fixed;
+- $A$: $r \times d_{\text{in}}$, and $B$: $d_{\text{out}} \times r$, the weights of the adapter, trained;
+- $r = 16$: rank; $\alpha = 32$: scale, so the factor $\alpha / r$ is 2.
+
+$B$ starts at zero, so before training the model with the adapter is identical to the original model. A layer needs $r (d_{\text{in}} + d_{\text{out}})$ new weights instead of $d_{\text{in}} d_{\text{out}}$. In total, 168 layers have 8,798,208 trained weights, against 494,032,768 fixed ones.

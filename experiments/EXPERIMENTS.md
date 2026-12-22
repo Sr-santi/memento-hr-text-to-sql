@@ -8,7 +8,7 @@ Eight experiments, each with the same parts: introduction, method, reproduction,
 4. [Delivering the rules to the prompt](#experiment-4-delivering-the-rules-to-the-prompt)
 5. [Selecting the cases](#experiment-5-selecting-the-cases)
 6. [Text that represents a case](#experiment-6-text-that-represents-a-case)
-7. [Training a small model](#experiment-7-training-a-small-model)
+7. [Training a harness adapter (LoRA)](#experiment-7-training-a-harness-adapter-lora)
 8. [Training on samples from older weights](#experiment-8-training-on-samples-from-older-weights)
 
 ---
@@ -288,9 +288,18 @@ uv run python experiments/bench.py case_text
 
 ---
 
-## Experiment 7. Training a small model
+## Experiment 7. Training a harness adapter (LoRA)
 
-**Introduction.** The previous experiments change the prompt. This one changes the model: it trains Qwen2.5-Coder-0.5B to use the rule contained in its prompt. The method follows the [harness adapters](https://huggingface.co/blog/qwen4-harness-adapters) of Hugging Face: a small set of additional weights ([LoRA](https://arxiv.org/abs/2106.09685)) trained by reinforcement learning ([GRPO](https://arxiv.org/abs/2402.03300)) while the original weights stay fixed.
+**Introduction.** The previous experiments change the prompt. This one changes the model: it trains a **harness adapter** for Qwen2.5-Coder-0.5B, so that the model uses the rule contained in its prompt. The *harness* is the program around the model: it builds the prompt with the cases, runs the SQL and checks the count. A harness adapter is an adapter trained inside that program, with its reward. The method follows the [harness adapters](https://huggingface.co/blog/qwen4-harness-adapters) of Hugging Face at a smaller scale: a small set of additional weights ([LoRA](https://arxiv.org/abs/2106.09685)) trained by reinforcement learning ([GRPO](https://arxiv.org/abs/2402.03300)) while the original weights stay fixed.
+
+**Architecture.** The harness adapter is not another agent or another step. It is a set of weights inside the model that writes the SQL.
+
+<img src="../docs/exp/adapter.png" alt="Three diagrams. (a) The agent: prompt, planner, executor, check. (b) The small model with the adapter replaces the planner and the executor; the reward updates only the adapter. (c) In each linear layer the adapter adds the product of two small matrices to the output of the original matrix" width="820">
+
+- **Position in the flow.** The small model replaces the planner and the executor: it reads the question and the 2 cases, and writes the SQL in one call. The check of the count is the same.
+- **Inside the model.** In each linear layer the adapter adds a small correction to the output of the original matrix ([formula](THEORY.md#7-lora-adapter)). It has 8.8 million weights, 1.8% of the 494 million of the model.
+- **Training and use.** During training the reward updates only the adapter. Afterwards the adapter stays fixed and the model answers without the reward.
+- **Relation to the memory.** The memory supplies the rule and the adapter teaches the model to apply it. Here the 2 cases are chosen by hand, as in Experiment 3. The adapter was not connected to the memory of the agent, so the two loops have not been tested together.
 
 **Method.** For each question the model generates 8 SQL queries. Correct ones receive reward 1 and the others 0. The update increases the probability of the queries above the group mean and decreases the rest ([formula](THEORY.md#3-grpo)). The prompt always contains 2 cases: one with the correct rule and one about another term.
 
@@ -367,7 +376,7 @@ The training curve is the share of correct samples, averaged over the last 10 st
 
 ## Experiment 8. Training on samples from older weights
 
-**Introduction.** In Experiment 7 the model generates samples, stops, and updates its weights. Asynchronous training does both at once on different GPUs, which is faster, but the samples come from older weights. The **sample age** is the number of updates made since those weights. [AReaL](https://arxiv.org/abs/2505.24298) and [Stable Asynchrony](https://arxiv.org/abs/2602.17616) study this problem with larger models.
+**Introduction.** This experiment trains the same harness adapter in a different way. In Experiment 7 the model generates samples, stops, and updates its weights. Asynchronous training does both at once on different GPUs, which is faster, but the samples come from older weights. The **sample age** is the number of updates made since those weights. [AReaL](https://arxiv.org/abs/2505.24298) and [Stable Asynchrony](https://arxiv.org/abs/2602.17616) study this problem with larger models.
 
 ![Synchronous training and asynchronous training with sample age 2](../docs/exp/age.png)
 
