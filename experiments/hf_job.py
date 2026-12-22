@@ -29,6 +29,10 @@ shutil.copytree(CODE, WORK / "experiments", ignore=shutil.ignore_patterns("runs"
 urllib.request.urlretrieve(CSV_URL, WORK / "data" / "hr_attrition.csv")
 subprocess.run(["nvidia-smi"], check=False)
 
+if steps == "async":  # hf_job.py async <async_rl.py arguments>: E20, E21
+    env = os.environ | {"ASYNC_OUT": str(OUT / "async")}
+    sys.exit(subprocess.run([sys.executable, "experiments/async_rl.py", *seeds], cwd=WORK, env=env).returncode)
+
 failed = []
 for args in [["base"]] * (not os.environ.get("SKIP_BASE")) + [["train", "right", steps, seed] for seed in seeds]:
     if subprocess.run([sys.executable, "experiments/adapter.py", *args], cwd=WORK).returncode:
