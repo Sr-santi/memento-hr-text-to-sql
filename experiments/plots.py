@@ -187,7 +187,7 @@ def overview():
     cal = metrics(run("planner-calibration")[0]); bench = metrics(run("bench-q-variants")[0])
     before = pd.read_csv(run("20261218-1531-adapter-base-model")[0] / "series.csv")
     after = pd.read_csv(run("adapter-grpo-right")[0] / "eval.csv")
-    fig, axes = plt.subplots(2, 2, figsize=(13, 7.2))
+    fig, axes = plt.subplots(3, 2, figsize=(13, 10.6))
     hbars(axes[0, 0], ["glossary in prompt", "lessons notes", "Memento retrieval", "course rule"],
           [q["success glossary"], q["success notes"], q["success memento"], e9["success notebook"]], fmt="{:.0%}",
           highlight=["lessons notes"], title="Real stream, 30 questions (E9, E12)")
@@ -203,6 +203,13 @@ def overview():
     b = before[before.i >= 6].groupby("memory").greedy.mean(); a = after[after.split == "held-out"].groupby("memory").greedy.mean()
     hbars(axes[1, 1], ["rule shown, before", "rule shown, after", "no memory, after"], [b["right"], a["right"], a["none"]],
           fmt="{:.0%}", highlight=["rule shown, after"], title="Harness adapter, 0.5B model, held-out (E15, E16)")
+    clean = lambda d: d[(d.split == "test") & (d.memory == "right")]
+    v2 = clean(pd.concat([pd.read_csv(f / "eval.csv") for f in RUNS.glob("*-adapter-v2-grpo-seed*")])).groupby("rules").greedy.mean()
+    hbars(axes[2, 0], ["original rules", "changed rules", "new terms"], [v2["orig"], v2["changed"], v2["new"]], fmt="{:.0%}",
+          title="Harness adapter on clean test sets (E19, 3 seeds)", highlight=["new terms"])
+    late = clean(pd.read_csv(run("async-sql")[0] / "eval.csv")).groupby("arm").right.mean()
+    hbars(axes[2, 1], ["fresh", "2 steps late", "8 steps late", "8 late, corrected"], [late[k] for k in ("sync", "lag2", "lag8", "lag8-fix")],
+          fmt="{:.0%}", highlight=["2 steps late"], title="Adapter trained on late samples (E21, 3 seeds)")
     fig.suptitle("What each experiment measured (share right)", x=0.01, ha="left", fontsize=13)
     fig.tight_layout()
     fig.savefig(RUNS.parent / "overview.png"); plt.close(fig); print("wrote overview.png")
