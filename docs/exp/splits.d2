@@ -1,5 +1,5 @@
-# What the harness adapter sees in each split (adapter.py v2) and which E16 text crossed splits.
-# Source: challenge_5/experiments/adapter.py (items, SPLIT) and questions.py at commit c7050bf; E16 at d79d039. 2026-12-18.
+# What the harness adapter sees in each split (adapter.py v2) and which text of the preliminary run crossed splits.
+# Source: challenge_5/experiments/adapter.py (items, SPLIT) and questions.py at commit c7050bf; preliminary run at d79d039. 2026-12-18.
 vars: {d2-config: {layout-engine: elk; theme: 0; pad: 24}}
 style.fill: "#fbfbf2"
 
@@ -20,18 +20,18 @@ g: "" {
   test: "Test\nparaphrases 8-9 × 3 terms\n= 6 questions" {class: test}
   extra: "Test only\n3 terms, changed rules (6)\n3 new terms (12)" {class: test}
   grpo: "GRPO updates\n150 steps, seeds 1, 2, 3" {class: use}
-  ckpt: "Pick the checkpoint\nbest validation greedy\nevery 25 steps" {class: use}
-  report: "Reported once\ngreedy + pass@8\nafter training" {class: use}
+  ckpt: "Select the checkpoint\nbest validation accuracy\nevery 25 steps" {class: use}
+  report: "Evaluated once\nafter training" {class: use}
   ask: "Does it read the rule\nit is shown, or recall\nthe one it memorised?" {class: use}
 }
-g.train -> g.grpo: rewards
-g.val -> g.ckpt: choose
+g.train -> g.grpo: reward
+g.val -> g.ckpt: selects
 g.test -> g.report
 g.extra -> g.ask
 g.grpo -> g.ckpt: LoRA weights
 g.ckpt -> g.report: frozen
 
-note: "E16 (first run): train prompts quoted paraphrases 6-9 inside the memory cases, so its 'held-out' wordings were not unseen.\nv2: every prompt only quotes text from its own split (checked by an assert over all prompts)." {
+note: "Every prompt quotes text from its own split only (checked by adapter.py check)." {
   shape: text
   near: bottom-center
   style: {font-size: 19; italic: true}

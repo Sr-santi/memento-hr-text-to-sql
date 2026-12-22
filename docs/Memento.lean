@@ -10,7 +10,7 @@ theorem retrieval_ignores_scores {α} {bank sorted : List α} {k : Nat}
 -- The PDF test (same question twice, empty bank, notebook K = 2): bank size at run 2 is 1.
 example : (1 : Nat) ≤ 2 := by decide
 
--- ── GRPO (E10, E11, E16) ──────────────────────────────────────────────
+-- ── GRPO (Experiments 3 and 7) ──────────────────────────────────────────────
 -- GRPO advantage, scaled by the group size G so it stays an integer:
 --   A_i = G·r_i − Σ r   (= G·(r_i − mean r), same sign and same zeros as r_i − mean r)
 def adv (rs : List Int) : List Int := rs.map (fun r => rs.length * r - rs.sum)
@@ -58,13 +58,13 @@ theorem zero_update (advs gs : List Int) (h : ∀ a ∈ advs, a = 0) :
       rw [h a (by simp), Int.zero_mul, Int.zero_add]
       exact ih gt (fun x hx => h x (by simp [hx]))
 
--- 4. E10/E11 "no memory": the model never samples a right answer, so every group is all zeros
+-- 4. "No cases": the model never samples a right answer, so every group is all zeros
 --    and no GRPO step can ever change the weights.
 theorem no_right_sample_no_learning (G : Nat) (gs : List Int) :
     (List.zipWith (· * ·) (adv (List.replicate G 0)) gs).sum = 0 :=
   zero_update _ gs (adv_equal_rewards G 0)
 
--- E16, a step with 2 of 8 samples right: right ones get +6, wrong ones −2 (scaled by G = 8).
+-- Preliminary training run, a step with 2 of 8 samples right: right ones get +6, wrong ones −2 (scaled by G = 8).
 example : adv [1, 1, 0, 0, 0, 0, 0, 0] = [6, 6, -2, -2, -2, -2, -2, -2] := by decide
--- E16 late steps, 8 of 8 right: nothing to contrast, no update.
+-- Its last steps, 8 of 8 right: nothing to contrast, no update.
 example : adv [1, 1, 1, 1, 1, 1, 1, 1] = [0, 0, 0, 0, 0, 0, 0, 0] := by decide

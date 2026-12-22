@@ -523,7 +523,7 @@ top_k = scored_cases[:k]</pre></div></li>
 <p class="note">Takeaway: an adapter makes a small model use its memory reliably, but it can’t replace the memory. With 3 terms, a list of every lesson learned so far beats retrieval and needs no training. Retrieval and a learned ranking only pay off once the lessons no longer fit in the prompt.</p>
 
 <h3 style="margin-top:28px">Round 3 (2026-12-18): clean splits, accuracy and proofs</h3>
-<p>The HR CSV is the database the SQL runs on, not training data: every answer is a count over the whole table. What models learn from are <strong>questions</strong> (3 terms × 10 paraphrases) and, in the bench, <strong>seeds</strong>. An audit of which data each run learned from, chose settings with and was scored on found two leaks: the bench’s learning rate was picked on seeds 0–19, which were half of E7’s test seeds, and E16’s training prompts quoted its “held-out” paraphrases inside the memory cases. Both were re-tested cleanly.</p>
+<p>The HR CSV is the database the SQL runs on, not training data: every answer is a count over the whole table. What models learn from are <strong>questions</strong> (3 terms × 10 paraphrases) and, in the bench, <strong>seeds</strong>. An audit of which data each run learned from, chose settings with and was scored on found two leaks: the bench’s learning rate was picked on seeds 0–19, which were half of the test seeds, and the preliminary adapter run’s training prompts quoted its “held-out” paraphrases inside the memory cases. Both were re-tested cleanly.</p>
 <figure class="shot"><img src="exp/splits.svg" alt="Adapter v2 splits: train paraphrases 0-5 feed the GRPO updates; validation 6-7 picks the checkpoint every 25 steps; test 8-9 is reported once; test-only sets with changed rules and new terms ask whether the model reads the rule it is shown."></figure>
 <div class="cols">
 <div>
@@ -535,7 +535,7 @@ top_k = scored_cases[:k]</pre></div></li>
 <div>
 <h4>Bench on fresh seeds</h4>
 <div class="bars" id="bars-fresh"></div>
-<p class="src">bench-test-fresh-seeds: seeds 1000–1039, e = 0.3, success on questions 41–60, learning rates frozen from the sweep. E7’s small lead for the looped transformer (0.961 vs 0.958) disappears.</p>
+<p class="src">bench-test-fresh-seeds: seeds 1000–1039, e = 0.3, success on questions 41–60, learning rates frozen from the sweep. The small lead for the looped transformer (0.961 vs 0.958) disappears.</p>
 </div>
 <div>
 <h4>Why most GRPO steps do nothing</h4>
@@ -546,7 +546,7 @@ top_k = scored_cases[:k]</pre></div></li>
 <dt>\(G\)</dt><dd>samples per question, 8</dd>
 <dt>\(\pi_\theta(y_i\mid x)\)</dt><dd>probability of SQL \(y_i\) for prompt \(x\) under LoRA weights \(\theta\)</dd>
 </dl>
-<p>If all \(G\) rewards are equal, every \(A_i = 0\) and the update is exactly 0 (proved in Lean). A group has signal with probability \(1 - p^G - (1-p)^G\): with \(p = 0.054\) that predicts 36% of early steps; E16 measured 21 of 60.</p>
+<p>If all \(G\) rewards are equal, every \(A_i = 0\) and the update is exactly 0 (proved in Lean). A group has signal with probability \(1 - p^G - (1-p)^G\): with \(p = 0.054\) that predicts 36% of early steps; training measured 21 of 60.</p>
 </div>
 </div>
 <figure class="shot"><img src="exp/grpo.svg" alt="One GRPO step: training question with memory, policy (frozen Qwen 0.5B plus LoRA), 8 sampled SQL, DuckDB verifier, advantage, equal-rewards check that skips the update, Dr. GRPO loss, AdamW on the LoRA weights."></figure>
@@ -739,7 +739,7 @@ const REG = [
  ["2026-12-18", "adapter-grpo-right-crash", "unit", "Why did the Mac restart?", "Sleep timeout panic with 14 MB free; guards added"],
  ["2026-12-18", "adapter-base-model (T4)", "real", "Baseline on the cloud GPU", "Rule shown: greedy 1/30, pass@8 10/30"],
  ["2026-12-18", "adapter-grpo-right", "real", "Harness adapter, 200 GRPO steps on a T4", "Held-out 12/12 with memory, 0/12 without; US$0.12 (held-out later found leaky)"],
- ["2026-12-18", "bench-test-fresh-seeds", "sim", "Do E7's results hold on seeds no choice used?", "Yes: cosine 0.963, looped tf 0.949, course 0.340"],
+ ["2026-12-18", "bench-test-fresh-seeds", "sim", "Do the results hold on seeds no choice used?", "Yes: cosine 0.963, looped tf 0.949, course 0.340"],
  ["2026-12-18", "adapter-v2-base", "real", "Base model on clean splits", "Test 0%, changed rules 17%, new terms 33%"],
  ["2026-12-18", "adapter-v2-grpo-seed1..3", "real", "Clean splits, 3 seeds: does it read the shown rule?", "Test 18/18, changed 18/18, new terms 35/36, no memory 0/18; US$0.34"],
 ];

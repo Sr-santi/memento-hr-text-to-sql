@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="470" viewBox="0 0 1170 470" font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"><defs><marker id="8b979f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#8b979f"/></marker><marker id="18794a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#18794a"/></marker><marker id="d6127e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#d6127e"/></marker><marker id="257de0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10z" fill="#257de0"/></marker></defs><rect width="1170" height="470" rx="18" fill="#ffffff"/><text x="40" y="48" font-size="24" fill="#257de0" font-weight="750" text-anchor="start">Synchronous</text>
+<text x="204" y="48" font-size="18" fill="#5f6b73" font-weight="400" text-anchor="start">each version learns from its own samples</text>
+<text x="40" y="107" font-size="18" fill="#16222b" font-weight="600" text-anchor="start">One GPU</text>
+<rect x="160" y="72" width="140" height="58" rx="10" fill="#eaf3fd" stroke="#257de0" stroke-width="2"/><text x="230.0" y="107" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v1 generates</text>
+<rect x="325" y="72" width="140" height="58" rx="10" fill="#fdebf4" stroke="#d6127e" stroke-width="2"/><text x="395.0" y="107" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v1 trains</text>
+<path d="M302 101H322" fill="none" stroke="#8b979f" stroke-width="2" stroke-linejoin="round" marker-end="url(#8b979f)"/>
+<rect x="490" y="72" width="140" height="58" rx="10" fill="#eaf3fd" stroke="#257de0" stroke-width="2"/><text x="560.0" y="107" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v2 generates</text>
+<rect x="655" y="72" width="140" height="58" rx="10" fill="#fdebf4" stroke="#d6127e" stroke-width="2"/><text x="725.0" y="107" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v2 trains</text>
+<path d="M632 101H652" fill="none" stroke="#8b979f" stroke-width="2" stroke-linejoin="round" marker-end="url(#8b979f)"/>
+<rect x="820" y="72" width="140" height="58" rx="10" fill="#eaf3fd" stroke="#257de0" stroke-width="2"/><text x="890.0" y="107" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v3 generates</text>
+<rect x="985" y="72" width="140" height="58" rx="10" fill="#fdebf4" stroke="#d6127e" stroke-width="2"/><text x="1055.0" y="107" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v3 trains</text>
+<path d="M962 101H982" fill="none" stroke="#8b979f" stroke-width="2" stroke-linejoin="round" marker-end="url(#8b979f)"/>
+<path d="M40 172H1130" stroke="#e3e8eb" stroke-width="2"/>
+<text x="40" y="218" font-size="24" fill="#d6127e" font-weight="750" text-anchor="start">Asynchronous</text>
+<text x="218" y="218" font-size="18" fill="#5f6b73" font-weight="400" text-anchor="start">generation and training run at once, so samples come from older weights</text>
+<text x="40" y="277" font-size="18" fill="#16222b" font-weight="600" text-anchor="start">GPU 1</text>
+<text x="40" y="407" font-size="18" fill="#16222b" font-weight="600" text-anchor="start">GPU 2</text>
+<rect x="160" y="242" width="150" height="58" rx="10" fill="#eaf3fd" stroke="#257de0" stroke-width="2"/><text x="235.0" y="277" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v1 generates</text>
+<rect x="355" y="242" width="150" height="58" rx="10" fill="#eaf3fd" stroke="#257de0" stroke-width="2"/><text x="430.0" y="277" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v2 generates</text>
+<rect x="550" y="242" width="150" height="58" rx="10" fill="#eaf3fd" stroke="#257de0" stroke-width="2"/><text x="625.0" y="277" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v3 generates</text>
+<rect x="550" y="372" width="150" height="58" rx="10" fill="#fdebf4" stroke="#d6127e" stroke-width="2"/><text x="625.0" y="407" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v3 trains</text>
+<path d="M235.0 304C235.0 345 625.0 325 625.0 366" fill="none" stroke="#d6127e" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#d6127e)"/>
+<rect x="745" y="242" width="150" height="58" rx="10" fill="#eaf3fd" stroke="#257de0" stroke-width="2"/><text x="820.0" y="277" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v4 generates</text>
+<rect x="745" y="372" width="150" height="58" rx="10" fill="#fdebf4" stroke="#d6127e" stroke-width="2"/><text x="820.0" y="407" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v4 trains</text>
+<path d="M430.0 304C430.0 345 820.0 325 820.0 366" fill="none" stroke="#d6127e" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#d6127e)"/>
+<rect x="940" y="242" width="150" height="58" rx="10" fill="#eaf3fd" stroke="#257de0" stroke-width="2"/><text x="1015.0" y="277" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v5 generates</text>
+<rect x="940" y="372" width="150" height="58" rx="10" fill="#fdebf4" stroke="#d6127e" stroke-width="2"/><text x="1015.0" y="407" font-size="18" fill="#16222b" font-weight="600" text-anchor="middle">v5 trains</text>
+<path d="M625.0 304C625.0 345 1015.0 325 1015.0 366" fill="none" stroke="#d6127e" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#d6127e)"/>
+<text x="335" y="402" font-size="17" fill="#5f6b73" font-weight="400" text-anchor="middle">v3 trains on samples of v1:</text>
+<text x="335" y="426" font-size="20" fill="#d6127e" font-weight="700" text-anchor="middle">sample age = 2</text></svg>

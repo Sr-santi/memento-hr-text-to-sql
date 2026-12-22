@@ -16,7 +16,7 @@ flow: "" {
   horizontal-gap: 100
   vertical-gap: 130
   style: {fill: transparent; stroke: transparent}
-  q: "1 · Training question\n1 of 18 (paraphrases 0-5)\n+ memory: 2 past cases" {class: step}
+  q: "1 · Training question\n1 of 18 \n+ 2 past cases" {class: step}
   pol: "2 · Policy\nQwen2.5-Coder-0.5B (frozen)\n+ LoRA r = 16 (trained)" {class: model}
   smp: "3 · Sample G = 8 SQL\ntemperature 1\n≤ 96 new tokens" {class: model}
   ver: "4 · Verifier (DuckDB)\nr_i = 1 if count = truth\nelse 0" {class: step}
@@ -34,7 +34,7 @@ flow.gate -> flow.loss: no {style.stroke: "#d6127e"}
 flow.loss -> flow.opt: gradient {style.stroke: "#d6127e"}
 flow.opt -> flow.pol: new LoRA {style: {stroke: "#d6127e"; stroke-dash: 4}}
 
-skip: "yes → every A_i = 0, so the update is exactly 0: skip it\n(Lean: adv_equal_rewards, zero_update). 172 of E16's 200 steps." {
+skip: "Yes: every A_i = 0, so the update is exactly 0 and is skipped\n(Lean: adv_equal_rewards, zero_update)." {
   shape: text
   near: bottom-center
   style: {font-size: 20; italic: true}

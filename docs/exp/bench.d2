@@ -1,5 +1,5 @@
-# How the simulated bench (experiments/bench.py, E6-E8 and the fresh-seed test) runs one stream.
-# Source: challenge_5/experiments/bench.py (run, VARIANTS, LR) at commit c7050bf; planner rates from E4. 2026-12-18.
+# How the simulated bench (experiments/bench.py) runs one stream.
+# Source: challenge_5/experiments/bench.py (run, VARIANTS, LR) at commit c7050bf; planner rates from Experiment 3. 2026-12-18.
 vars: {d2-config: {layout-engine: elk; theme: 0; pad: 24}}
 style.fill: "#fbfbf2"
 
@@ -17,25 +17,25 @@ flow: "" {
   vertical-gap: 130
   style: {fill: transparent; stroke: transparent}
   q: "1 · Question t of 60\nrandom term × paraphrase\n(real embedding)" {class: step}
-  ret: "2 · Retriever variant\noracle | cosine | Q | cosine + Q\nshow top K = 2" {class: step}
-  plan: "3 · Planner (simulated)\nP(right) = 1.00 / 0.94 / 0\nmeasured in E4" {class: sim}
+  ret: "2 · Selection method\ncosine, Q-network or both\n2 cases with the highest score" {class: step}
+  plan: "3 · Planner (simulated)\nP(correct) = 1.00, 0.94 or 0\nfrom Experiment 3" {class: sim}
   ev: "4 · Evaluator error e\nflips the reward with\nprobability e = 0, 0.1, 0.3" {class: sim}
-  qn: "7 · Q-network update\nMLP (lr 0.01) or looped tf\n(lr 1e-3), BCE + replay" {class: learn}
-  buf: "6 · Training pairs\n(question, cases shown, r)\ncredit = shown or new" {class: learn}
-  bank: "5 · Case bank\nright, failed or poisoned\ncase stored" {class: store}
-  score: "Score\nsuccess on questions 41-60\n(late), mean ± 95% CI" {class: step}
+  qn: "7 · Q-network update\nMLP or looped transformer\nBCE loss, optional replay" {class: learn}
+  buf: "6 · Training pairs\n(question, cases shown, r)\ncourse or Memento update" {class: learn}
+  bank: "5 · Case bank\nstores the new case" {class: store}
+  score: "Metric\n% correct, questions 41-60\nmean of 40 seeds" {class: step}
 }
 flow.q -> flow.ret: embed
 flow.ret -> flow.plan: 2 cases
-flow.plan -> flow.ev: success?
-flow.ev -> flow.bank: r
+flow.plan -> flow.ev: SQL correct?
+flow.ev -> flow.bank: reward
 flow.bank -> flow.buf
 flow.buf -> flow.qn
 flow.qn -> flow.ret: scores {style: {stroke: "#d6127e"; stroke-dash: 4}}
 flow.bank -> flow.ret: memory {style.stroke: "#18794a"}
-flow.ev -> flow.score: late window
+flow.ev -> flow.score: questions 41-60
 
-note: "Seeds are common random numbers: every variant sees the same questions and the same random draws.\nLearning rates were picked on seeds 0-19 (E6); E7 reported seeds 0-39; the clean test uses seeds 1000-1039." {
+note: "For one seed, every method receives the same questions and the same random draws." {
   shape: text
   near: bottom-center
   style: {font-size: 19; italic: true}
