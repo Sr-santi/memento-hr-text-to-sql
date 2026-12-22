@@ -5,9 +5,9 @@ NLP Avanzado, Reto V (BBVA). A planner → executor → evaluator agent answers 
 - `memento_hr.ipynb`: the agent, the PDF's test (same question twice) and a comparison of the course's training rule with Memento's.
 - `docs/index.html`: explainer page (concepts, RL step by step, simulation, plan), published as a private artifact.
 - `docs/process.d2` / `process.svg`: one question through the agent, and how it learns.
-- `experiments/`: the experiment register. `registry.jsonl` plus one folder per run in `runs/` (config, metrics, per-step `series.csv`, plots); `README.md` there is the generated table and `EXPERIMENTS.md` explains every run (question, method, metrics, result, lesson). Scripts: `calibrate.py` (real planner by memory condition), `jev_accuracy.py`, `bench.py` (Q-network and RL variants on simulated streams, incl. a looped transformer), `real_stream.py` (real 30-question streams: course rule, Memento, glossary in prompt, lessons notes), `passk.py` (does sampling ever pass without memory), `adapter.py` (harness adapter: GRPO + LoRA on a 0.5B model, train / validation / test splits, Mac memory and sleep guards), `hf_job.py` + `hf_pull.py` (run the adapter on a Hugging Face Jobs T4 and merge its runs back), `plots.py` (redraws every run's plots and `overview.png` from the saved data), `compare.py` (the Results tables below: options side by side on the same questions or seeds, paired differences with 95% intervals). Log a new run with `track.log_run(...)`.
+- `experiments/`: the experiment register. `registry.jsonl` plus one folder per run in `runs/` (config, metrics, per-step `series.csv`, plots); `README.md` there is the generated table and `EXPERIMENTS.md` explains every run (question, method, metrics, result, lesson). Scripts: `calibrate.py` (real planner by memory condition), `jev_accuracy.py`, `bench.py` (Q-network and RL variants on simulated streams, incl. a looped transformer), `real_stream.py` (real 30-question streams: course rule, Memento, glossary in prompt, lessons notes), `passk.py` (does sampling ever pass without memory), `adapter.py` (harness adapter: GRPO + LoRA on a 0.5B model, train / validation / test splits, Mac memory and sleep guards), `hf_job.py` + `hf_pull.py` (run the adapter on a Hugging Face Jobs T4 and merge its runs back), `async_rl.py` + `async_report.py` (the same training on samples 0, 2 or 8 steps late), `plots.py` (redraws every run's plots and `overview.png` from the saved data), `compare.py` (the Results tables below: options side by side on the same questions or seeds, paired differences with 95% intervals). Log a new run with `track.log_run(...)`.
 - How results are tested: `EXPERIMENTS.md` → "How we test" (what the dataset is, the splits per run, accuracy and 95% intervals, the two leaks found and their clean re-tests) and "Formal results" (Lean proofs of the retrieval and GRPO lemmas).
-- `docs/exp/`: D2 diagrams of the experiments' configuration: `bench.d2` (one simulated stream), `grpo.d2` (one GRPO step), `splits.d2` (what each split is used for).
+- `docs/exp/`: D2 diagrams of the experiments' configuration: `bench.d2` (one simulated stream), `grpo.d2` (one GRPO step), `splits.d2` (what each split is used for), `async.d2` (training on late samples).
 - `docs/memento_sim.py`, `docs/one_step.py`, `docs/Memento.lean`, `docs/loops.d2`: the simulation, the one-step Adam demo, the Lean proofs (retrieval, GRPO) and the loop diagram behind the page.
 
 <!-- results:start -->
@@ -246,6 +246,12 @@ uvx --from huggingface_hub hf jobs uv run --flavor t4-small --timeout 75m -e GIT
 uvx --from huggingface_hub hf buckets sync hf://buckets/<user>/memento-hr-runs /tmp/runs && uv run python experiments/hf_pull.py /tmp/runs
 ```
 
+Late samples: use the same `hf jobs uv run` command with `--flavor a10g-small` and `experiments/hf_job.py async sweep 1 40` (seed, steps) at the end. Then pull the CSVs and register them:
+
+```sh
+uvx --from huggingface_hub hf buckets sync hf://buckets/<user>/memento-hr-runs/async experiments/runs/_async && uv run python experiments/async_report.py
+```
+
 ## References
 
 **Brief**
@@ -268,16 +274,24 @@ uvx --from huggingface_hub hf buckets sync hf://buckets/<user>/memento-hr-runs /
 10. Shao et al., 2024. [DeepSeekMath](https://arxiv.org/abs/2402.03300). Introduces GRPO.
 11. Liu et al., 2025. [Understanding R1-Zero-Like Training: A Critical Perspective](https://arxiv.org/abs/2503.20783). Dr. GRPO, the loss used here.
 
+**Async training**
+
+12. AE Studio on Modal, 2026. [Building an RL theorem-proving workflow on Modal](https://modal.com/blog/building-an-rl-theorem-proving-workflow-on-modal). A synchronous GRPO loop with CPU verifiers.
+13. NVIDIA. [NeMo RL: async GRPO](https://docs.nvidia.com/nemo/rl/latest/guides/async-grpo.html). Importance weights and the maximum sample age.
+14. Hugging Face, 2026. [Keep the tokens flowing](https://huggingface.co/blog/async-rl-training-landscape). Survey of async RL libraries.
+15. Song et al., 2026. [Scaling Laws for Collapse in Asynchronous GRPO](https://arxiv.org/abs/2607.01083) (abstract read).
+16. Huang et al., 2026. [Stable Asynchrony](https://arxiv.org/abs/2602.17616) (abstract read). ESS-scaled steps.
+
 **Statistics**
 
-12. Wilson, 1927. Probable inference, the law of succession, and statistical inference. *JASA* 22: 209–212. The 95% interval for % right.
-13. Hanley & Lippman-Hand, 1983. If nothing goes wrong, is everything all right? *JAMA* 249: 1743–1745. The rule of three.
-14. Efron, 1979. Bootstrap methods: another look at the jackknife. *Annals of Statistics* 7: 1–26. The paired bootstrap behind "tied" / "below".
+17. Wilson, 1927. Probable inference, the law of succession, and statistical inference. *JASA* 22: 209–212. The 95% interval for % right.
+18. Hanley & Lippman-Hand, 1983. If nothing goes wrong, is everything all right? *JAMA* 249: 1743–1745. The rule of three.
+19. Efron, 1979. Bootstrap methods: another look at the jackknife. *Annals of Statistics* 7: 1–26. The paired bootstrap behind "tied" / "below".
 
 **Models, data and tools**
 
-15. LLM: `google/gemini-3.1-flash-lite` via [OpenRouter](https://openrouter.ai).
-16. Embeddings: [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
-17. Small model: [Qwen2.5-Coder-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct).
-18. HR data: the CSV from the [female_male_salary_dep](https://huggingface.co/spaces/Zhibekaa/female_male_salary_dep) Hugging Face Space, loaded by the notebook.
-19. [DuckDB](https://duckdb.org), [Hugging Face Jobs](https://huggingface.co/docs/huggingface_hub/guides/jobs), [D2](https://d2lang.com), [Lean 4](https://lean-lang.org).
+20. LLM: `google/gemini-3.1-flash-lite` via [OpenRouter](https://openrouter.ai).
+21. Embeddings: [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
+22. Small model: [Qwen2.5-Coder-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct).
+23. HR data: the CSV from the [female_male_salary_dep](https://huggingface.co/spaces/Zhibekaa/female_male_salary_dep) Hugging Face Space, loaded by the notebook.
+24. [DuckDB](https://duckdb.org), [Hugging Face Jobs](https://huggingface.co/docs/huggingface_hub/guides/jobs), [D2](https://d2lang.com), [Lean 4](https://lean-lang.org).
