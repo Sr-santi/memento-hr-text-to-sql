@@ -1,256 +1,164 @@
-# Reto V: Memento text-to-SQL over HR data
+# An agent that learns to answer HR questions
 
-NLP Avanzado, Reto V (BBVA). A planner → executor → evaluator agent answers HR questions with SQL on DuckDB and learns between questions without retraining the LLM: a case bank stores each attempt with the evaluator's feedback, and a Q-network trained with Adam learns which past cases to show the planner.
+You ask a question in Spanish, like *¿Cuántos empleados son estrellas en ascenso?* (how many rising stars?). The agent writes SQL, runs it on a table of 1,470 employees and returns a count. This project compares ways for the agent to learn from its errors.
 
-- `memento_hr.ipynb`: the agent, the PDF's test (same question twice) and a comparison of the course's training rule with Memento's.
-- `docs/index.html`: explainer page (concepts, RL step by step, simulation, plan), published as a private artifact.
-- `docs/process.d2` / `process.svg`: one question through the agent, and how it learns.
-- `experiments/`: the experiment register. `registry.jsonl` plus one folder per run in `runs/` (config, metrics, per-step `series.csv`, plots); `README.md` there is the generated table and `EXPERIMENTS.md` explains every run (question, method, metrics, result, lesson). Scripts: `calibrate.py` (real planner by memory condition), `jev_accuracy.py`, `bench.py` (Q-network and RL variants on simulated streams, incl. a looped transformer), `real_stream.py` (real 30-question streams: course rule, Memento, glossary in prompt, lessons notes), `passk.py` (does sampling ever pass without memory), `adapter.py` (harness adapter: GRPO + LoRA on a 0.5B model, train / validation / test splits, Mac memory and sleep guards), `hf_job.py` + `hf_pull.py` (run the adapter on a Hugging Face Jobs T4 and merge its runs back), `async_rl.py` + `async_report.py` (the same training on samples 0, 2 or 8 steps late), `plots.py` (redraws every run's plots and `overview.png` from the saved data), `compare.py` (the Results tables below: options side by side on the same questions or seeds, paired differences with 95% intervals). Log a new run with `track.log_run(...)`.
-- How results are tested: `EXPERIMENTS.md` → "How we test" (what the dataset is, the splits per run, accuracy and 95% intervals, the two leaks found and their clean re-tests) and "Formal results" (Lean proofs of the retrieval and GRPO lemmas).
-- `docs/exp/`: D2 diagrams of the experiments' configuration: `bench.d2` (one simulated stream), `grpo.d2` (one GRPO step), `splits.d2` (what each split is used for), `async.d2` (training on late samples).
-- `docs/memento_sim.py`, `docs/one_step.py`, `docs/Memento.lean`, `docs/loops.d2`: the simulation, the one-step Adam demo, the Lean proofs (retrieval, GRPO) and the loop diagram behind the page.
+*Reto V, NLP Avanzado (BBVA).*
 
-<!-- results:start -->
-## How we measure
+**Summary.** The answers depend on company rules that are not in the data. With the correct rule in the prompt, the model goes from 0% to 100% of correct answers. Selecting past cases with a trained network is no better than text similarity. Training a small model with reinforcement learning raises it from 21% to 99%.
 
-**Task.** A Spanish question about an HR glossary term (*¿Cuántos empleados son estrellas en ascenso?*) → the agent writes SQL → DuckDB returns a count.
+## Method
 
-<img src="docs/process.png" alt="One question through the agent: retriever, planner, executor, evaluator, reward, case bank, Q-network" width="720">
+<img src="docs/how-it-learns.png" alt="A question goes through three steps: find similar cases, the model writes SQL, check the count. The check feeds two loops: memory, which improves the prompt, and training, which improves the model" width="820">
 
-**Right answer.** Each term has a glossary rule; its SQL count on the HR CSV is the truth (Flight Risk 6, Rising Star 30, Stagnant Role 181). An answer is right only if its count is exactly that.
+The agent compares each answer with the correct count. The result feeds two learning loops, studied separately:
 
-**Score.** The % of questions answered right. Every table uses this one scale.
+- **Loop 1, memory.** The attempt and its feedback are stored and shown in later prompts. The model does not change. Model: Gemini 3.1 Flash Lite.
+- **Loop 2, training.** Correct answers are rewarded and the weights of the model are updated. Model: Qwen 0.5B, small enough to train.
 
-**Three ways we ran the agent:**
+**Prompt.** The planner receives this prompt. The approaches differ in the content of `{cases}`:
 
-| Setup | What answers | Questions scored | Repeats | Cost |
-|:--|:--|:--|:--|:--|
-| Real LLM | the notebook's planner and executor (gemini-3.1-flash-lite) | a stream of 30 questions, the same order for every option; or 18 fixed questions |  1 run | US$0.02–0.03 per run |
-| Simulation | real embeddings, a planner that succeeds at the rates [measured with the real LLM](experiments/EXPERIMENTS.md#e4--planner-calibration-2026-12-17-real-llm), an evaluator wrong 0–30% of the time | questions 41–60 of a 60-question stream | 40 seeds | free |
-| Small model | Qwen2.5-Coder-0.5B writing the SQL, before and after LoRA + GRPO training (cloud T4 or A10G) | 6 test questions, 6 with changed rules, 12 about new terms | 3 seeds | US$0.08 per seed and option |
+```text
+You are the planner of a text-to-SQL agent over one DuckDB table: employees({schema}).
+Company jargon has exact definitions that you only know if a past case shows them.
 
-**Fair comparison.** Inside a table, every option answers the same questions (or runs the same seeds). Settings are chosen on separate data: learning rates on tuning seeds 0–19, the adapter's checkpoint on validation questions. Test questions and seeds are scored once.
+Past cases, with the evaluator's feedback:
+{cases}
 
-**Deciding.** Each score has a 95% interval (Wilson for questions, mean ± 1.96 standard errors for seeds). *Best* = highest score. *Tied with best*: compared question by question (or seed by seed) with the best option, the 95% interval of the difference includes 0. *Below best*: it does not. *Ceiling*: a yardstick that knows the answer, not an option.
+Write a short numbered plan for the SQL executor. […]
+If a past case's feedback gives a definition, use it exactly.
+```
 
-Details, splits per run and proofs: [EXPERIMENTS.md](experiments/EXPERIMENTS.md) → *How we test* and *Formal results*.
+A second prompt converts the plan into SQL. All the prompts are in [PROMPTS.md](experiments/PROMPTS.md).
 
-## Results: which option was better
+**Example.** The test in the brief asks the question twice ([Experiment 1](experiments/EXPERIMENTS.md#experiment-1-the-test-in-the-brief)):
 
-Generated by `experiments/compare.py` from the saved runs. *n* = questions.
+| | First attempt, empty memory | Second attempt, one case in memory |
+|:--|:--|:--|
+| **Filter in the SQL** | `PerformanceRating = 4 AND YearsSinceLastPromotion <= 1` | `YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = FALSE` |
+| **Count** | 144 | 30 |
+| **Feedback** | Wrong result (144). HR glossary: Rising Star = YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No' | Correct. |
 
-<img src="experiments/tables/summary.png" alt="Summary: the better option for each decision" width="752">
+In the first attempt the model invents a rule. The feedback is stored, and in the second attempt the model applies the correct rule.
 
-![Absolute scores with 95% intervals for every option](experiments/compare.png)
+## Results
 
-### 1. How should the planner get the glossary?
+<!-- results -->
+| # | Question | Result | In the literature |
+|:-:|:--|:--|:--|
+| [1](experiments/EXPERIMENTS.md#experiment-1-the-test-in-the-brief) | Does the agent pass the test in the brief? | First attempt 144 (incorrect), second attempt 30 (correct) | – |
+| [2](experiments/EXPERIMENTS.md#experiment-2-accuracy-of-the-evaluator) | Does the evaluator identify the correct term? | 36 of 36 questions | – |
+| [3](experiments/EXPERIMENTS.md#experiment-3-content-of-the-prompt) | What must the prompt contain? | The correct rule: 100%. Without it: 0% | – |
+| [4](experiments/EXPERIMENTS.md#experiment-4-delivering-the-rules-to-the-prompt) | How should the rules reach the prompt? | All rules in the prompt 100%; case memory 83% | [Memento](https://arxiv.org/abs/2508.16153): case memory adds 4.7 to 9.6 points |
+| [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) | Which method should select the cases? | Cosine similarity 96%; best Q-network 96% | [Memento](https://arxiv.org/abs/2508.16153): a learned selector adds 0.6 to 1.0 points |
+| [6](experiments/EXPERIMENTS.md#experiment-6-text-that-represents-a-case) | Which text should represent a case? | With the feedback included, prompts with an incorrect rule fall from 19% to 9% | – |
+| [7](experiments/EXPERIMENTS.md#experiment-7-training-a-small-model) | Does reinforcement learning improve a small model? | From 21% to 99% | – |
+| [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) | Can training use samples from older weights? | Age 2: 100%. Age 8: 71%, or 100% with a correction | [AReaL](https://arxiv.org/abs/2505.24298): little loss up to age 8, with a correction |
 
-Real LLM, the same 30-question stream for every option, exact evaluator. Source: [course rule vs Memento](experiments/EXPERIMENTS.md#e9--real-stream-30-2026-12-17-real-llm) and [four ways on the same stream](experiments/EXPERIMENTS.md#e12--real-stream-approaches-2026-12-18-real-llm).
+Each number links to the experiment: its method, hyperparameters, commands and full results. *Points* are percentage points: from 21% to 100% is +79 points.
 
-<img src="experiments/tables/decision-1.png" alt="Table: How should the planner get the glossary?" width="611">
+### Comparison of all approaches
 
-The glossary in the prompt needs the glossary written down beforehand; notes and Memento learn it from the evaluator. Notes won 2 questions Memento missed and lost none: too few to separate them. Memento scored 25/30 in both runs on this stream.
+Every approach is scored on one metric, the **percentage of questions answered correctly**. Each group has a **reference**, its starting point. The best approach of each group is highlighted; when several tie, the simplest one is.
 
-<details><summary>Table as text</summary>
+![Bar chart with 95% intervals: percentage of correct answers of every approach in three groups](experiments/results.png)
 
-| Option | Right | 95% interval | n | Verdict |
-|:--|--:|:-:|--:|:--|
-| Full glossary in the prompt | **100%** | 89–100% | 30 | **best** |
-| Lessons notes in the prompt | 90% | 74–97% | 30 | tied with best |
-| Memento retrieval | 83% | 66–93% | 30 | below best |
-| Course rule (notebook credit) | 30% | 17–48% | 30 | below best |
-
-</details>
-
-### 2. Which retriever should pick the cases shown?
-
-Simulated stream of 60 questions, evaluator wrong 30% of the time, 40 test seeds (1000-1039) no setting was tuned on, same random draws for every option. Score = questions 41-60 right, mean over seeds. Source: [retrievers on fresh test seeds](experiments/EXPERIMENTS.md#e17--bench-test-fresh-seeds-2026-12-18-simulated-test-split).
-
-<img src="experiments/tables/decision-2.png" alt="Table: Which retriever should pick the cases shown?" width="729">
-
-The oracle is the ceiling, not an option: it knows which case is right. Every learned Q-network is at best tied with plain cosine; [the first comparison](experiments/EXPERIMENTS.md#e7--bench-q-variants-2026-12-17-simulated) (seeds 0-39) agrees.
+<img src="experiments/tables/approaches.png" alt="Table: every approach, its share of correct answers and the difference from the reference; the best of each group is highlighted" width="790">
 
 <details><summary>Table as text</summary>
 
-| Option | Right, q. 41-60 | 95% interval | Seeds | Verdict |
-|:--|--:|:-:|--:|:--|
-| Oracle (knows the right case) | 100.0% | 100.0–100.0% | 40 | ceiling |
-| Cosine similarity (no training) | **96.2%** | 94.0–98.5% | 40 | **best** |
-| Cosine + MLP Q-network | 96.0% | 93.7–98.3% | 40 | tied with best |
-| Cosine + looped transformer Q | 94.9% | 92.3–97.5% | 40 | tied with best |
-| MLP Q + replay | 86.4% | 82.6–90.1% | 40 | below best |
-| MLP Q + replay + exploration | 79.2% | 75.3–83.2% | 40 | below best |
-| Looped transformer Q alone | 43.1% | 35.7–50.5% | 40 | below best |
-| Course rule (notebook credit) | 34.0% | 30.6–37.4% | 40 | below best |
+| Approach | Correct | Difference | Evaluated on | Experiment |
+|:--|--:|--:|:--|:-:|
+| *Content of the prompt* |  |  |  |  |
+| No cases | 0% | reference | 18 questions | [3](experiments/EXPERIMENTS.md#experiment-3-content-of-the-prompt) |
+| **All rules in the prompt** | **100%** | **+100** | **30 questions** | **[4](experiments/EXPERIMENTS.md#experiment-4-delivering-the-rules-to-the-prompt)** |
+| One case with the correct rule | 100% | +100 | 18 questions | [3](experiments/EXPERIMENTS.md#experiment-3-content-of-the-prompt) |
+| One correct and one incorrect rule | 94% | +94 | 18 questions | [3](experiments/EXPERIMENTS.md#experiment-3-content-of-the-prompt) |
+| Accumulated rules | 90% | +90 | 30 questions | [4](experiments/EXPERIMENTS.md#experiment-4-delivering-the-rules-to-the-prompt) |
+| Case memory, Memento update | 83% | +83 | 30 questions | [4](experiments/EXPERIMENTS.md#experiment-4-delivering-the-rules-to-the-prompt) |
+| Case memory, course update | 30% | +30 | 30 questions | [4](experiments/EXPERIMENTS.md#experiment-4-delivering-the-rules-to-the-prompt) |
+| Cases about other terms | 0% | 0 | 18 questions | [3](experiments/EXPERIMENTS.md#experiment-3-content-of-the-prompt) |
+| Only an incorrect rule | 0% | 0 | 18 questions | [3](experiments/EXPERIMENTS.md#experiment-3-content-of-the-prompt) |
+| *Selection of the cases (simulation)* |  |  |  |  |
+| **Cosine similarity** | **96%** | **reference** | **40 seeds** | **[5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases)** |
+| Cosine + MLP | 96% | 0 | 40 seeds | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) |
+| Cosine + looped transformer | 95% | −1 | 40 seeds | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) |
+| Cosine + MLP, replay | 86% | −10 | 40 seeds | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) |
+| Cosine + MLP, replay, exploration | 79% | −17 | 40 seeds | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) |
+| Looped transformer only | 43% | −53 | 40 seeds | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) |
+| MLP only, course update | 34% | −62 | 40 seeds | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) |
+| *Training of the small model (GRPO)* |  |  |  |  |
+| Untrained | 21% | reference | 24 questions | [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) |
+| **Sample age 0** | **100%** | **+79** | **24 questions × 3 seeds** | **[8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights)** |
+| Sample age 2 | 100% | +79 | 24 questions × 3 seeds | [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) |
+| Sample age 8, corrected | 100% | +79 | 24 questions × 2 seeds | [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) |
+| Sample age 0, 150 steps | 99% | +78 | 24 questions × 3 seeds | [7](experiments/EXPERIMENTS.md#experiment-7-training-a-small-model) |
+| Sample age 8 | 71% | +50 | 24 questions × 2 seeds | [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) |
 
 </details>
 
-### 3. What does the planner need to see in memory?
+Compare approaches inside a group only, because each group uses its own questions.
 
-Real LLM, the same 18 questions under each condition. Source: [planner calibration](experiments/EXPERIMENTS.md#e4--planner-calibration-2026-12-17-real-llm).
+### Content of the prompt ([Experiment 3](experiments/EXPERIMENTS.md#experiment-3-content-of-the-prompt), [Experiment 4](experiments/EXPERIMENTS.md#experiment-4-delivering-the-rules-to-the-prompt))
 
-<img src="experiments/tables/decision-3.png" alt="Table: What does the planner need to see in memory?" width="668">
+The model answers correctly only when the prompt contains the correct rule: 100% with it, 0% without it. It also copies an incorrect rule.
 
-Only the right rule helps, so the retriever's one job is to surface it.
+**Best:** write all the rules in the prompt (100%). This requires that the rules are already written down and fit in the prompt. If they are not written down, accumulating the rules quoted by the evaluator reaches 90%, and case memory 83%.
 
-<details><summary>Table as text</summary>
+### Selection of the cases ([Experiment 5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases), [Experiment 6](experiments/EXPERIMENTS.md#experiment-6-text-that-represents-a-case))
 
-| Option | Right | 95% interval | n | Verdict |
-|:--|--:|:-:|--:|:--|
-| The right rule | **100%** | 82–100% | 18 | **best** |
-| Right rule + a wrong (poisoned) rule | 94% | 74–99% | 18 | tied with best |
-| Nothing | 0% | 0–18% | 18 | below best |
-| Cases about other terms | 0% | 0–18% | 18 | below best |
-| Only a wrong (poisoned) rule | 0% | 0–18% | 18 | below best |
+When the memory holds more cases than the prompt shows, a method must select them. We compared the similarity of the texts with neural networks trained to predict which case helps (Q-networks).
 
-</details>
+**Best:** cosine similarity (96%), which needs no training. No Q-network scored higher. [Memento](https://arxiv.org/abs/2508.16153) also reports a small gain from learning, 0.6 to 1.0 points.
 
-### 4. Does a GRPO-trained LoRA adapter help a small model?
+### Training of the small model ([Experiment 7](experiments/EXPERIMENTS.md#experiment-7-training-a-small-model), [Experiment 8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights))
 
-Qwen2.5-Coder-0.5B, greedy SQL, test questions never trained on; validation picked the checkpoint. Source: [base model](experiments/EXPERIMENTS.md#e18--adapter-v2-base-2026-12-18-local-model-in-the-cloud) and [adapter, 3 seeds](experiments/EXPERIMENTS.md#e19--adapter-v2-grpo-seeds-13-2026-12-18-local-model-in-the-cloud).
+Qwen 0.5B receives the cases and writes the SQL. Before training it is correct in 21% of the questions: in 16 of its 19 errors it copies the incorrect plan of the case instead of the rule in the feedback. We trained it with reinforcement learning (GRPO), rewarding correct answers. It reached 99%, including rules and terms absent from training.
 
-<img src="experiments/tables/decision-4.png" alt="Table: Does a GRPO-trained LoRA adapter help a small model?" width="605">
+Training is faster when one GPU generates samples while another updates the weights (asynchronous training). The samples then come from older weights. Their **age** is the number of updates made since those weights.
 
-The adapter copies whatever rule memory shows, even changed thresholds and terms it never saw. Without memory both score 0.
+<img src="docs/exp/age.png" alt="Synchronous training: each version learns from its own samples. Asynchronous training: version 3 learns from samples of version 1, so the sample age is 2" width="760">
 
-<details><summary>Table as text</summary>
+**Best:** samples from the current weights, age 0 (100%). Age 2 loses nothing (100%). Age 8 falls to 71%, and a correction that reduces the weight of outdated samples restores 100% (2 seeds only).
 
-| Option | Right | 95% interval | n | Verdict |
-|:--|--:|:-:|--:|:--|
-| *Test, rule shown in memory* |  |  |  |  |
-| Adapter (3 seeds pooled) | **100%** | 82–100% | 6 × 3 | **best** |
-| Base model | 0% | 0–39% | 6 | below best |
-| *Test, changed rule shown* |  |  |  |  |
-| Adapter (3 seeds pooled) | **100%** | 82–100% | 6 × 3 | **best** |
-| Base model | 17% | 3–56% | 6 | below best |
-| *Test, new term shown* |  |  |  |  |
-| Adapter (3 seeds pooled) | **97%** | 86–100% | 12 × 3 | **best** |
-| Base model | 33% | 14–61% | 12 | below best |
-| *Test, no memory* |  |  |  |  |
-| Adapter (3 seeds pooled) | 0% | 0–18% | 6 × 3 | same answers |
-| Base model | 0% | 0–39% | 6 | same answers |
+One test question, *¿Cuántos empleados entran en la categoría estrella en ascenso?*, answered by each model:
 
-</details>
+| Model | Filter in its SQL | Correct |
+|:--|:--|:-:|
+| Untrained | `PerformanceRating = 4 AND YearsSinceLastPromotion <= 1` | no |
+| Trained, age 0 | `YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No'` | yes |
+| Trained, age 8 | `YearsAtCompany <= 2 AND JobInvolvement = 'Star'` | no |
+| Trained, age 8, corrected | `YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No'` | yes |
 
-### 5. What text should a case's embedding hold?
+The literature shows the same pattern, with larger models and other tasks. [AReaL](https://arxiv.org/abs/2505.24298) trains well up to age 8 with a correction; without it, at age 4, its MATH500 score falls from 89.5 to 66.9. [Stable Asynchrony](https://arxiv.org/abs/2602.17616) reports that limiting the weight of each sample is not enough at age 12. [Scaling Laws for Collapse](https://arxiv.org/abs/2607.01083) finds that the highest stable learning rate is inversely proportional to the age.
+<!-- /results -->
 
-Simulated, cosine retriever, the same 40 seeds for both texts. Source: [feedback in the case text](experiments/EXPERIMENTS.md#e8--bench-case-text-2026-12-17-simulated).
+## Limitations
 
-<img src="experiments/tables/decision-5.png" alt="Table: What text should a case's embedding hold?" width="627">
+- **Small samples:** 18 to 30 questions in Experiments 3 and 4, 24 test questions in Experiments 7 and 8. The intervals in the figure show the uncertainty.
+- **Few terms:** three for the agent, six for the small model. A larger glossary was not tested.
+- **Simulation:** Experiments 5 and 6 replace the planner by its measured success rate.
+- **Two seeds at age 8:** the third is excluded because its rewards were not valid ([Experiment 8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights)).
 
-Adding the evaluator's feedback halves the questions shown a wrong rule. The gain in questions right is clear at 10% evaluator error and within noise at 30%.
-
-<details><summary>Table as text</summary>
-
-| Option | Share | 95% interval | Seeds | Verdict |
-|:--|--:|:-:|--:|:--|
-| *Evaluator wrong 10% · questions 41-60 right (higher is better)* |  |  |  |  |
-| Question + plan + feedback | **99.9%** | 99.6–100.0% | 40 | **best** |
-| Question + plan | 98.5% | 97.7–99.3% | 40 | below best |
-| *Evaluator wrong 10% · shown a wrong rule (lower is better)* |  |  |  |  |
-| Question + plan + feedback | **3.0%** | 0.8–5.2% | 40 | **best** |
-| Question + plan | 6.1% | 3.0–9.1% | 40 | below best |
-| *Evaluator wrong 30% · questions 41-60 right (higher is better)* |  |  |  |  |
-| Question + plan + feedback | **97.2%** | 94.7–99.8% | 40 | **best** |
-| Question + plan | 95.8% | 94.1–97.4% | 40 | tied with best |
-| *Evaluator wrong 30% · shown a wrong rule (lower is better)* |  |  |  |  |
-| Question + plan + feedback | **9.2%** | 5.7–12.8% | 40 | **best** |
-| Question + plan | 18.7% | 13.1–24.3% | 40 | below best |
-
-</details>
-
-### 6. Can the adapter train on late samples (async RL)?
-
-0.5B model, 40 GRPO steps, the same start and questions for every option. Late = the samples were written by the weights of N steps ago, as happens when one GPU writes and another trains. Score: the 24 test questions with a rule in memory. Source: [late samples](experiments/EXPERIMENTS.md#e21--async-sql-2026-12-22-local-model-in-the-cloud), [the earlier adapter](experiments/EXPERIMENTS.md#e19--adapter-v2-grpo-seeds-13-2026-12-18-local-model-in-the-cloud) and [the sampler check](experiments/EXPERIMENTS.md#e20--sampler-mismatch-2026-12-22-local-model-in-the-cloud).
-
-<img src="experiments/tables/decision-6.png" alt="Table: Can the adapter train on late samples (async RL)?" width="685">
-
-2 steps late ends as good as fresh, but learns more slowly. At 8 steps late training breaks; the correction saves 2 of 3 seeds. Fresh samples stay the default: late samples never scored higher.
-
-<details><summary>Table as text</summary>
-
-| Option | Right | 95% interval | n | Verdict |
-|:--|--:|:-:|--:|:--|
-| Fresh samples | **100%** | 95–100% | 24 × 3 | **best** |
-| Fresh samples, old sampler settings | 100% | 95–100% | 24 × 3 | tied with best |
-| 2 steps late | 100% | 95–100% | 24 × 3 | tied with best |
-| Earlier adapter (150 steps, T4) | 99% | 93–100% | 24 × 3 | tied with best |
-| 8 steps late, corrected | 67% | 55–76% | 24 × 3 | below best |
-| 8 steps late | 47% | 36–59% | 24 × 3 | below best |
-| Untrained model | 21% | 9–40% | 24 | below best |
-
-</details>
-
-## What it cost
-
-**US$1.82 in total**, of which US$1.72 is cloud GPU and the rest model calls. Simulations and local runs are free. GPU cost = job minutes × list price, failed jobs included.
-
-<img src="experiments/tables/cost.png" alt="Table: cost of each paid experiment" width="592">
-
-<details><summary>Table as text</summary>
-
-| Experiment | Where | Minutes | US$ |
-|:--|:--|--:|--:|
-| *2026-12-15* |  |  |  |
-| notebook test | OpenRouter API | – | <0.01 |
-| *2026-12-17* |  |  |  |
-| planner calibration | OpenRouter API | – | 0.02 |
-| evaluator accuracy | OpenRouter API | – | <0.01 |
-| real stream of 30 questions | OpenRouter API | – | 0.02 |
-| *2026-12-18* |  |  |  |
-| sampling without memory | OpenRouter API | – | 0.03 |
-| four approaches on the stream | OpenRouter API | – | 0.03 |
-| first adapter | T4 at $0.40/h | 18 | 0.12 |
-| clean adapter (3 seeds) | T4 at $0.40/h | 38 | 0.25 |
-| failed first attempt | T4 at $0.40/h | 14 | 0.09 |
-| *2026-12-22* |  |  |  |
-| sampler check | A10G at $1.00/h | 2 | 0.02 |
-| late samples (5 options × 3 seeds) | A10G at $1.00/h | 74 | 1.23 |
-
-</details>
-
-<!-- results:end -->
-
-## Run
+## Reproduction
 
 ```sh
-cp .env.example .env   # put your OpenRouter key in OPENROUTER_API_KEY
+cp .env.example .env   # write your OpenRouter key in OPENROUTER_API_KEY
 uv sync
-uv run jupyter nbconvert --to notebook --execute --inplace memento_hr.ipynb
+uv run jupyter nbconvert --to notebook --execute --inplace memento_hr.ipynb   # the agent, about US$0.005
 ```
 
-The notebook downloads the HR CSV into `data/` (git-ignored) on first run. One full run makes about 44 model calls and cost US$0.005 on 2026-12-15.
+The commands, cost and hyperparameters of each experiment are in [EXPERIMENTS.md](experiments/EXPERIMENTS.md). All the experiments together cost US$1.82.
 
-Experiments (from `challenge_5/`):
+## Repository
 
-```sh
-uv run python experiments/calibrate.py       # real LLM, ~$0.02
-uv run python experiments/jev_accuracy.py    # real LLM, <$0.001
-uv run python experiments/bench.py check     # self-check, then: sweep | main | case_text (simulated, 1-4 min each)
-uv run python experiments/real_stream.py     # real LLM, ~$0.02, ~4 min (add: memento glossary notes)
-uv run python experiments/passk.py           # real LLM, ~$0.03
-uv run python experiments/bench.py test      # clean test split: fresh seeds 1000-1039 (BENCH_PROCS=3 if memory is short)
-uv run python experiments/adapter.py check   # no prompt quotes another split's questions
-uv run python experiments/adapter.py base    # local 0.5B model on the Mac GPU; needs >= 6 GB free memory (see [why the Mac restarted](experiments/EXPERIMENTS.md#e14--adapter-grpo-right-crash-2026-12-18-incident))
-uv run python experiments/plots.py           # redraw all plots from the saved runs
-uv run python experiments/compare.py         # rebuild the Results tables and compare.png in both READMEs
-lean docs/Memento.lean                       # check the proofs
-```
-
-The adapter trains better on a cloud GPU (Hugging Face Jobs, T4, $0.40/h on 2026-12-18; needs `hf auth login` and credit):
-
-```sh
-uvx --from huggingface_hub hf buckets create <user>/memento-hr-runs --private
-uvx --from huggingface_hub hf jobs uv run --flavor t4-small --timeout 75m -e GIT_COMMIT=$(git rev-parse --short HEAD) \
-    -v ./experiments:/code -v hf://buckets/<user>/memento-hr-runs:/out experiments/hf_job.py 150 1 2 3
-uvx --from huggingface_hub hf buckets sync hf://buckets/<user>/memento-hr-runs /tmp/runs && uv run python experiments/hf_pull.py /tmp/runs
-```
-
-Late samples: use the same `hf jobs uv run` command with `--flavor a10g-small` and `experiments/hf_job.py async sweep 1 40` (seed, steps) at the end. Then pull the CSVs and register them:
-
-```sh
-uvx --from huggingface_hub hf buckets sync hf://buckets/<user>/memento-hr-runs/async experiments/runs/_async && uv run python experiments/async_report.py
-```
+| File | Content |
+|:--|:--|
+| [memento_hr.ipynb](memento_hr.ipynb) | the agent and the test in the brief |
+| [experiments/README.md](experiments/README.md) | guide: definitions, configuration, question sets, metric, reproduction, cost |
+| [experiments/EXPERIMENTS.md](experiments/EXPERIMENTS.md) | the eight experiments |
+| [experiments/PROMPTS.md](experiments/PROMPTS.md) | the prompts |
+| [experiments/THEORY.md](experiments/THEORY.md) | formulas and proofs |
+| [docs/index.html](docs/index.html) | introduction to the theory |
 
 ## References
 
@@ -277,21 +185,22 @@ uvx --from huggingface_hub hf buckets sync hf://buckets/<user>/memento-hr-runs/a
 **Async training**
 
 12. AE Studio on Modal, 2026. [Building an RL theorem-proving workflow on Modal](https://modal.com/blog/building-an-rl-theorem-proving-workflow-on-modal). A synchronous GRPO loop with CPU verifiers.
-13. NVIDIA. [NeMo RL: async GRPO](https://docs.nvidia.com/nemo/rl/latest/guides/async-grpo.html). Importance weights and the maximum sample age.
-14. Hugging Face, 2026. [Keep the tokens flowing](https://huggingface.co/blog/async-rl-training-landscape). Survey of async RL libraries.
-15. Song et al., 2026. [Scaling Laws for Collapse in Asynchronous GRPO](https://arxiv.org/abs/2607.01083) (abstract read).
-16. Huang et al., 2026. [Stable Asynchrony](https://arxiv.org/abs/2602.17616) (abstract read). ESS-scaled steps.
+13. Fu et al., 2025. [AReaL: A Large-Scale Asynchronous Reinforcement Learning System for Language Reasoning](https://arxiv.org/abs/2505.24298). Effect of the sample age.
+14. NVIDIA. [NeMo RL: async GRPO](https://docs.nvidia.com/nemo/rl/latest/guides/async-grpo.html). Importance weights and the maximum sample age.
+15. Hugging Face, 2026. [Keep the tokens flowing](https://huggingface.co/blog/async-rl-training-landscape). Survey of async RL libraries.
+16. Song et al., 2026. [Scaling Laws for Collapse in Asynchronous GRPO](https://arxiv.org/abs/2607.01083).
+17. Huang et al., 2026. [Stable Asynchrony](https://arxiv.org/abs/2602.17616). Step size scaled by the effective sample size.
 
 **Statistics**
 
-17. Wilson, 1927. Probable inference, the law of succession, and statistical inference. *JASA* 22: 209–212. The 95% interval for % right.
-18. Hanley & Lippman-Hand, 1983. If nothing goes wrong, is everything all right? *JAMA* 249: 1743–1745. The rule of three.
-19. Efron, 1979. Bootstrap methods: another look at the jackknife. *Annals of Statistics* 7: 1–26. The paired bootstrap behind "tied" / "below".
+18. Wilson, 1927. Probable inference, the law of succession, and statistical inference. *JASA* 22: 209–212. The 95% interval for % right.
+19. Hanley & Lippman-Hand, 1983. If nothing goes wrong, is everything all right? *JAMA* 249: 1743–1745. The rule of three.
+20. Efron, 1979. Bootstrap methods: another look at the jackknife. *Annals of Statistics* 7: 1–26. The paired bootstrap behind "tied" / "below".
 
 **Models, data and tools**
 
-20. LLM: `google/gemini-3.1-flash-lite` via [OpenRouter](https://openrouter.ai).
-21. Embeddings: [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
-22. Small model: [Qwen2.5-Coder-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct).
-23. HR data: the CSV from the [female_male_salary_dep](https://huggingface.co/spaces/Zhibekaa/female_male_salary_dep) Hugging Face Space, loaded by the notebook.
-24. [DuckDB](https://duckdb.org), [Hugging Face Jobs](https://huggingface.co/docs/huggingface_hub/guides/jobs), [D2](https://d2lang.com), [Lean 4](https://lean-lang.org).
+21. LLM: `google/gemini-3.1-flash-lite` via [OpenRouter](https://openrouter.ai).
+22. Embeddings: [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2).
+23. Small model: [Qwen2.5-Coder-0.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct).
+24. HR data: the CSV from the [female_male_salary_dep](https://huggingface.co/spaces/Zhibekaa/female_male_salary_dep) Hugging Face Space, loaded by the notebook.
+25. [DuckDB](https://duckdb.org), [Hugging Face Jobs](https://huggingface.co/docs/huggingface_hub/guides/jobs), [D2](https://d2lang.com), [Lean 4](https://lean-lang.org).
