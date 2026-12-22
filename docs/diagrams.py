@@ -1,4 +1,4 @@
-"""Draws docs/how-it-learns.svg and docs/exp/age.svg (plain SVG, no dependencies). The PNGs are browser screenshots of them at 2x.
+"""Draws docs/how-it-learns.svg, docs/exp/age.svg and docs/exp/adapter.svg (plain SVG, no dependencies). The PNGs are browser screenshots of them at 2x.
     python3 docs/diagrams.py"""
 from pathlib import Path
 
@@ -62,5 +62,28 @@ def age():
     svg("exp/age.svg", 1170, 470, p)
 
 
+def adapter():
+    head = lambda y, a, b: text(40, y, a, 22, INK, 750, "start") + text(40, y + 26, b, 17, SOFT, 400, "start")
+    p = [head(44, "(a) Agent, Experiments 1 to 6", "a hosted model, used in two calls; its weights never change"),
+         box(40, 96, 200, 84, "Prompt", "question + 2 cases"), box(320, 96, 200, 84, "Planner", "Gemini"), box(600, 96, 200, 84, "Executor", "Gemini"), box(930, 96, 200, 84, "Check the count", "correct = 1, else 0"),
+         arrow("M246 138H314"), arrow("M526 138H594"), text(560, 126, "plan", 16, SOFT), arrow("M806 138H924"), text(865, 126, "SQL", 16, SOFT),
+         '<path d="M40 216H1130" stroke="#e3e8eb" stroke-width="2"/>',
+         head(254, "(b) Small model with the harness adapter, Experiments 7 and 8", "one open model writes the SQL directly; only the adapter is trained"),
+         box(40, 350, 200, 84, "Prompt", "question + 2 cases"),
+         f'<rect x="320" y="306" width="480" height="172" rx="14" fill="#ffffff" stroke="{INK}" stroke-width="2"/>', text(560, 336, "Qwen2.5-Coder-0.5B", 20, INK, 650),
+         box(340, 358, 210, 96, "Original weights", "494 M, fixed"), text(560, 414, "+", 26, INK, 650), box(570, 358, 210, 96, "Harness adapter", "LoRA, 8.8 M, trained", PINK),
+         box(930, 350, 200, 84, "Check the count", "correct = 1, else 0"), arrow("M246 392H314"), arrow("M806 392H924"), text(865, 380, "SQL", 16, SOFT),
+         arrow("M1030 440V506Q1030 520 1016 520H689Q675 520 675 506V462", PINK, 3), text(852, 546, "reward → GRPO update (training only)", 17, PINK, 600),
+         '<path d="M40 576H1130" stroke="#e3e8eb" stroke-width="2"/>',
+         head(614, "(c) Inside each of the 168 linear layers", "7 layers in each of the 24 transformer blocks"),
+         box(40, 716, 130, 70, "Input x"), box(320, 666, 480, 64, "W, original matrix (fixed)"),
+         box(320, 772, 200, 70, "A", "reduces to 16 values", PINK), box(600, 772, 200, 70, "B", "restores the size", PINK),
+         f'<circle cx="890" cy="751" r="24" fill="#ffffff" stroke="{INK}" stroke-width="2"/>', text(890, 760, "+", 26, INK, 650), box(980, 716, 150, 70, "Output"),
+         arrow("M176 742C240 742 250 698 314 698"), arrow("M176 760C240 760 250 807 314 807", PINK), arrow("M526 807H594", PINK),
+         arrow("M806 698C850 698 868 706 878 726"), arrow("M806 807C850 807 868 798 878 777", PINK), text(866, 828, "× 2", 18, PINK, 650), arrow("M916 751H974")]
+    svg("exp/adapter.svg", 1170, 870, p)
+
+
 how_it_learns()
 age()
+adapter()
