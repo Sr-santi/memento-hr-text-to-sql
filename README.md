@@ -4,7 +4,7 @@ You ask a question in Spanish, like *¿Cuántos empleados son estrellas en ascen
 
 *Reto V, NLP Avanzado (BBVA).*
 
-**Summary.** The answers depend on company rules that are not in the data. With the correct rule in the prompt, the model goes from 0% to 100% of correct answers. Selecting past cases with a trained network is no better than text similarity. Training a small model with reinforcement learning raises it from 21% to 99%.
+**Summary.** The answers depend on company rules that are not in the data. With the correct rule in the prompt, the model goes from 0% to 100% of correct answers. Selecting past cases with a trained network is no better than text similarity. Training a harness adapter (a small set of additional weights) for a small model raises it from 21% to 99%.
 
 ## Method
 
@@ -13,7 +13,9 @@ You ask a question in Spanish, like *¿Cuántos empleados son estrellas en ascen
 The agent compares each answer with the correct count. The result feeds two learning loops, studied separately:
 
 - **Loop 1, memory.** The attempt and its feedback are stored and shown in later prompts. The model does not change. Model: Gemini 3.1 Flash Lite.
-- **Loop 2, training.** Correct answers are rewarded and the weights of the model are updated. Model: Qwen 0.5B, small enough to train.
+- **Loop 2, training.** Correct answers are rewarded, and the reward updates a [**harness adapter**](https://huggingface.co/blog/qwen4-harness-adapters): additional weights (LoRA) inside the model, trained within the program that builds the prompt, runs the SQL and checks the count. The original weights do not change. Model: Qwen 0.5B, small enough to train. It replaces the two calls to Gemini ([architecture](#training-of-the-harness-adapter-experiment-7-experiment-8)).
+
+The two loops have not been tested together: in Loop 2 the cases in the prompt are chosen by hand.
 
 **Prompt.** The planner receives this prompt. The approaches differ in the content of `{cases}`:
 
@@ -51,7 +53,7 @@ In the first attempt the model invents a rule. The feedback is stored, and in th
 | [4](experiments/EXPERIMENTS.md#experiment-4-delivering-the-rules-to-the-prompt) | How should the rules reach the prompt? | All rules in the prompt 100%; case memory 83% | [Memento](https://arxiv.org/abs/2508.16153): case memory adds 4.7 to 9.6 points |
 | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) | Which method should select the cases? | Cosine similarity 96%; best Q-network 96% | [Memento](https://arxiv.org/abs/2508.16153): a learned selector adds 0.6 to 1.0 points |
 | [6](experiments/EXPERIMENTS.md#experiment-6-text-that-represents-a-case) | Which text should represent a case? | With the feedback included, prompts with an incorrect rule fall from 19% to 9% | – |
-| [7](experiments/EXPERIMENTS.md#experiment-7-training-a-small-model) | Does reinforcement learning improve a small model? | From 21% to 99% | – |
+| [7](experiments/EXPERIMENTS.md#experiment-7-training-a-harness-adapter-lora) | Does a harness adapter improve a small model? | From 21% to 99% | – |
 | [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) | Can training use samples from older weights? | Age 2: 100%. Age 8: 71%, or 100% with a correction | [AReaL](https://arxiv.org/abs/2505.24298): little loss up to age 8, with a correction |
 
 Each number links to the experiment: its method, hyperparameters, commands and full results. *Points* are percentage points: from 21% to 100% is +79 points.
@@ -86,12 +88,12 @@ Every approach is scored on one metric, the **percentage of questions answered c
 | Cosine + MLP, replay, exploration | 79% | −17 | 40 seeds | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) |
 | Looped transformer only | 43% | −53 | 40 seeds | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) |
 | MLP only, course update | 34% | −62 | 40 seeds | [5](experiments/EXPERIMENTS.md#experiment-5-selecting-the-cases) |
-| *Training of the small model (GRPO)* |  |  |  |  |
+| *Training of the harness adapter (GRPO)* |  |  |  |  |
 | Untrained | 21% | reference | 24 questions | [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) |
 | **Sample age 0** | **100%** | **+79** | **24 questions × 3 seeds** | **[8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights)** |
 | Sample age 2 | 100% | +79 | 24 questions × 3 seeds | [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) |
 | Sample age 8, corrected | 100% | +79 | 24 questions × 2 seeds | [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) |
-| Sample age 0, 150 steps | 99% | +78 | 24 questions × 3 seeds | [7](experiments/EXPERIMENTS.md#experiment-7-training-a-small-model) |
+| Sample age 0, 150 steps | 99% | +78 | 24 questions × 3 seeds | [7](experiments/EXPERIMENTS.md#experiment-7-training-a-harness-adapter-lora) |
 | Sample age 8 | 71% | +50 | 24 questions × 2 seeds | [8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights) |
 
 </details>
@@ -110,9 +112,13 @@ When the memory holds more cases than the prompt shows, a method must select the
 
 **Best:** cosine similarity (96%), which needs no training. No Q-network scored higher. [Memento](https://arxiv.org/abs/2508.16153) also reports a small gain from learning, 0.6 to 1.0 points.
 
-### Training of the small model ([Experiment 7](experiments/EXPERIMENTS.md#experiment-7-training-a-small-model), [Experiment 8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights))
+### Training of the harness adapter ([Experiment 7](experiments/EXPERIMENTS.md#experiment-7-training-a-harness-adapter-lora), [Experiment 8](experiments/EXPERIMENTS.md#experiment-8-training-on-samples-from-older-weights))
 
-Qwen 0.5B receives the cases and writes the SQL. Before training it is correct in 21% of the questions: in 16 of its 19 errors it copies the incorrect plan of the case instead of the rule in the feedback. We trained it with reinforcement learning (GRPO), rewarding correct answers. It reached 99%, including rules and terms absent from training.
+The [harness adapter](https://huggingface.co/blog/qwen4-harness-adapters) is a set of additional weights inside Qwen 0.5B, the model that writes the SQL. It is trained inside the *harness*, the program that builds the prompt, runs the SQL and checks the count. This model replaces the planner and the executor:
+
+<img src="docs/exp/adapter.png" alt="(a) The agent: prompt, planner, executor, check. (b) The small model with the adapter replaces the planner and the executor; the reward updates only the adapter. (c) In each linear layer the adapter adds the product of two small matrices to the output of the original matrix" width="820">
+
+Before training the model is correct in 21% of the questions: in 16 of its 19 errors it copies the incorrect plan of the case instead of the rule in the feedback. We trained the adapter with reinforcement learning (GRPO), rewarding correct answers. With it, the model reached 99%, including rules and terms absent from training.
 
 Training is faster when one GPU generates samples while another updates the weights (asynchronous training). The samples then come from older weights. Their **age** is the number of updates made since those weights.
 

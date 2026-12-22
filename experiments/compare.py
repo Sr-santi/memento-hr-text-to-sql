@@ -273,7 +273,7 @@ TRIED = [
                                ("Cases about other terms", 3, "Cases about other terms"), ("Only an incorrect rule", 3, "Only an incorrect rule")]),
     ("Selection of the cases (simulation)", [(n, 5, n) for n in ("Cosine similarity", "Cosine + MLP", "Cosine + looped transformer", "Cosine + MLP, replay",
                                                                   "Cosine + MLP, replay, exploration", "Looped transformer only", "MLP only, course update")]),
-    ("Training of the small model (GRPO)", [("Untrained", 8, "Untrained"), ("Sample age 0", 8, "Age 0"), ("Sample age 2", 8, "Age 2"),
+    ("Training of the harness adapter (GRPO)", [("Untrained", 8, "Untrained"), ("Sample age 0", 8, "Age 0"), ("Sample age 2", 8, "Age 2"),
                                             ("Sample age 8, corrected", 8, "Age 8, corrected"), ("Sample age 0, 150 steps", 7, "Trained in Experiment 7"),
                                             ("Sample age 8", 8, "Age 8")]),
 ]
@@ -420,7 +420,7 @@ def index(ds, prefix=""):
         ("Which method should select the cases?", f"Cosine similarity {p(5, 'Cosine similarity')}; best Q-network {p(5, 'Cosine + MLP')}",
          f"{link('memento', 'Memento')}: a learned selector adds 0.6 to 1.0 points"),
         ("Which text should represent a case?", f"With the feedback included, prompts with an incorrect rule fall from {bad['Question + plan']} to {bad['Question + plan + feedback']}", "–"),
-        ("Does reinforcement learning improve a small model?", f"From {p(8, 'Untrained')} to {p(8, 'Trained in Experiment 7')}", "–"),
+        ("Does a harness adapter improve a small model?", f"From {p(8, 'Untrained')} to {p(8, 'Trained in Experiment 7')}", "–"),
         ("Can training use samples from older weights?", f"Age 2: {p(8, 'Age 2')}. Age 8: {p(8, 'Age 8')}, or {p(8, 'Age 8, corrected')} with a correction",
          f"{link('areal', 'AReaL')}: little loss up to age 8, with a correction"),
     ]
@@ -459,9 +459,13 @@ When the memory holds more cases than the prompt shows, a method must select the
 
 **Best:** cosine similarity ({p(5, "Cosine similarity")}), which needs no training. No Q-network scored higher. {link("memento", "Memento")} also reports a small gain from learning, 0.6 to 1.0 points.
 
-### Training of the small model ([[7|Experiment 7]], [[8|Experiment 8]])
+### Training of the harness adapter ([[7|Experiment 7]], [[8|Experiment 8]])
 
-Qwen 0.5B receives the cases and writes the SQL. Before training it is correct in {p(8, "Untrained")} of the questions: in 16 of its 19 errors it copies the incorrect plan of the case instead of the rule in the feedback. We trained it with reinforcement learning (GRPO), rewarding correct answers. It reached {p(8, "Trained in Experiment 7")}, including rules and terms absent from training.
+The [harness adapter](https://huggingface.co/blog/qwen4-harness-adapters) is a set of additional weights inside Qwen 0.5B, the model that writes the SQL. It is trained inside the *harness*, the program that builds the prompt, runs the SQL and checks the count. This model replaces the planner and the executor:
+
+<img src="docs/exp/adapter.png" alt="(a) The agent: prompt, planner, executor, check. (b) The small model with the adapter replaces the planner and the executor; the reward updates only the adapter. (c) In each linear layer the adapter adds the product of two small matrices to the output of the original matrix" width="820">
+
+Before training the model is correct in {p(8, "Untrained")} of the questions: in 16 of its 19 errors it copies the incorrect plan of the case instead of the rule in the feedback. We trained the adapter with reinforcement learning (GRPO), rewarding correct answers. With it, the model reached {p(8, "Trained in Experiment 7")}, including rules and terms absent from training.
 
 Training is faster when one GPU generates samples while another updates the weights (asynchronous training). The samples then come from older weights. Their **age** is the number of updates made since those weights.
 
