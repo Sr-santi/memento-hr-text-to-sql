@@ -1,5 +1,5 @@
 """Draws every figure of the register from the saved run data (run.json metrics, series.csv, eval.csv): one plot per run
-that had none, plus overview.png. Re-running it changes no metrics. Palette: validated default categorical slots 1-2
+that had none. Re-running it changes no metrics. Palette: validated default categorical slots 1-2
 (dataviz skill, references/palette.md) on white; grey for context bars.
 
     uv run python experiments/plots.py
@@ -182,39 +182,6 @@ def adapter_before_after():
     save(fig, f, "before_after.png")
 
 
-def overview():
-    q = metrics(run("real-stream-approaches")[0]); e9 = metrics(run("real-stream-30")[0])
-    cal = metrics(run("planner-calibration")[0]); bench = metrics(run("bench-q-variants")[0])
-    before = pd.read_csv(run("20261218-1531-adapter-base-model")[0] / "series.csv")
-    after = pd.read_csv(run("adapter-grpo-right")[0] / "eval.csv")
-    fig, axes = plt.subplots(3, 2, figsize=(13, 10.6))
-    hbars(axes[0, 0], ["glossary in prompt", "lessons notes", "Memento retrieval", "course rule"],
-          [q["success glossary"], q["success notes"], q["success memento"], e9["success notebook"]], fmt="{:.0%}",
-          highlight=["lessons notes"], title="Real stream, 30 questions (E9, E12)")
-    hbars(axes[0, 1], ["none", "other terms", "right rule", "poisoned", "right + poisoned"],
-          [cal["p_none"], cal["p_other"], cal["p_right"], cal["p_poison"], cal["p_mixed"]], fmt="{:.0%}",
-          highlight=["right rule"], title="Planner success by what memory shows (E4, n=18 each)")
-    late = lambda v: float(bench[f"late[e=0.3] {v}"].split(" ")[0])
-    names = {"oracle": "oracle", "cosine": "cosine", "loop-replay": "cosine + looped tf", "mlp-memento": "cosine + MLP Q",
-             "mlp-replay": "MLP + replay", "mlp-replay-explore": "MLP + exploration", "loop-only-replay": "looped tf alone",
-             "mlp-notebook": "course rule"}
-    hbars(axes[1, 0], list(names.values()), [late(k) for k in names], highlight=["cosine + looped tf"],
-          title="Simulated retrievers, evaluator error 30% (E7, 40 seeds)")
-    b = before[before.i >= 6].groupby("memory").greedy.mean(); a = after[after.split == "held-out"].groupby("memory").greedy.mean()
-    hbars(axes[1, 1], ["rule shown, before", "rule shown, after", "no memory, after"], [b["right"], a["right"], a["none"]],
-          fmt="{:.0%}", highlight=["rule shown, after"], title="Harness adapter, 0.5B model, held-out (E15, E16)")
-    clean = lambda d: d[(d.split == "test") & (d.memory == "right")]
-    v2 = clean(pd.concat([pd.read_csv(f / "eval.csv") for f in RUNS.glob("*-adapter-v2-grpo-seed*")])).groupby("rules").greedy.mean()
-    hbars(axes[2, 0], ["original rules", "changed rules", "new terms"], [v2["orig"], v2["changed"], v2["new"]], fmt="{:.0%}",
-          title="Harness adapter on clean test sets (E19, 3 seeds)", highlight=["new terms"])
-    late = clean(pd.read_csv(run("async-sql")[0] / "eval.csv")).groupby("arm").right.mean()
-    hbars(axes[2, 1], ["fresh", "2 steps late", "8 steps late", "8 late, corrected"], [late[k] for k in ("sync", "lag2", "lag8", "lag8-fix")],
-          fmt="{:.0%}", highlight=["2 steps late"], title="Adapter trained on late samples (E21, 3 seeds)")
-    fig.suptitle("What each experiment measured (share right)", x=0.01, ha="left", fontsize=13)
-    fig.tight_layout()
-    fig.savefig(RUNS.parent / "overview.png"); plt.close(fig); print("wrote overview.png")
-
-
 def adapter_v2():
     """Greedy accuracy per test set: base model vs each trained seed (dots) and their mean (bar)."""
     base = sorted(RUNS.glob("*-adapter-v2-base"))
@@ -243,6 +210,6 @@ def adapter_v2():
 
 if __name__ == "__main__":
     adapter_v2()
-    toy_sim(); one_step(); notebook_run(); jev(); pass_at_k(); trl(); crash(); adapter_before_after(); overview()
+    toy_sim(); one_step(); notebook_run(); jev(); pass_at_k(); trl(); crash(); adapter_before_after()
     for folder in run("adapter-base-model"):
         adapter_base(folder)

@@ -197,7 +197,7 @@ def _job(args):
 
 def many(jobs):
     embeddings()
-    with Pool(int(os.environ.get("BENCH_PROCS", 8))) as pool:  # 3 is enough when memory is short (see E14)
+    with Pool(int(os.environ.get("BENCH_PROCS", 8))) as pool:  # 3 is enough when memory is short
         return pool.map(_job, jobs)
 
 
@@ -254,7 +254,7 @@ def main(seeds=40, es=(0.0, 0.1, 0.3), first=0, name="bench-q-variants"):
     ax.set_title("Late success by variant and evaluator error"); ax.tick_params(axis="x", rotation=25)
     metrics = {f"late[e={e}] {v}": ci(g.late) for (e, v), g in summ.groupby(["e", "variant"])}
     question = ("Does a looped-transformer Q-network, replay or exploration beat cosine retrieval?" if first == 0 else
-                "Test set: do E7's results hold on fresh seeds that the learning-rate sweep (seeds 0-19) never saw?")
+                "Do the results hold on seeds that no choice used (the learning rates were chosen on seeds 0-19)?")
     log_run(name, "sim", question,
             {"steps": STEPS, "seeds": f"{first}-{first + seeds - 1}", "K": K, "e": list(es), "variants": VARIANTS, "lr": LR, "loop": "d=64, 4 heads, 4 loops",
              "planner": {"p_right": P_RIGHT, "p_mixed": P_MIXED, "else": 0.0}, "embedder": "paraphrase-multilingual-MiniLM-L12-v2"},
@@ -295,5 +295,5 @@ def case_text(seeds=40):
 
 if __name__ == "__main__":
     {"sweep": sweep, "main": main, "check": check, "case_text": case_text,
-     # test split: E6 tuned lr on seeds 0-19, E7 reported seeds 0-39; these seeds were never used for any choice
+     # test seeds: never used for any choice (sweep: seeds 0-19, main: seeds 0-39)
      "test": lambda: main(es=(0.3,), first=1000, name="bench-test-fresh-seeds")}[sys.argv[1]]()

@@ -6,8 +6,8 @@ Modes:
   glossary   no memory; the planner gets the whole HR glossary in its prompt (what fine-tuning the glossary in would reach)
   notes      no retrieval; the planner gets every distinct rule the evaluator has quoted so far (a growing "lessons" note)
 
-    uv run python experiments/real_stream.py                          # notebook memento  (E9)
-    uv run python experiments/real_stream.py memento glossary notes   # E12
+    uv run python experiments/real_stream.py                          # notebook memento  (Experiment 4)
+    uv run python experiments/real_stream.py memento glossary notes   # Experiment 4
 """
 import sys
 from pathlib import Path
@@ -66,13 +66,13 @@ for mode, color in zip(MODES, ["#c8341a", "#18794a", "#1d7fa3", "#d6127e"] if MO
     ax.plot(g.step, g.reward.cumsum(), color=color, label=f"{mode}: {int(g.reward.sum())}/{N}")
 ax.plot(range(1, N + 1), range(1, N + 1), ":", color="#999", label="all right")
 ax.set_xlabel("question #"); ax.set_ylabel("cumulative correct"); ax.legend(); ax.set_title("Real LLM stream, same 30 questions")
-E9 = MODES == ["notebook", "memento"]
-log_run("real-stream-30" if E9 else "real-stream-approaches", "real",
-        "Does the real agent match the bench? Same 30-question stream, notebook vs memento credit" if E9 else
+UPDATES = MODES == ["notebook", "memento"]
+log_run("real-stream-30" if UPDATES else "real-stream-approaches", "real",
+        "Does the real agent match the bench? Same 30-question stream, notebook vs memento credit" if UPDATES else
         f"Same 30-question stream: {', '.join(MODES)}. Which way of carrying the glossary works best?",
         {"N": N, "seed": SEED, "modes": MODES, "chat_model": G["CHAT_MODEL"], "evaluator": "Jev + glossary SQL (exact)", "K": 2, "lr": 0.01},
         {f"success {m}": round(r["mean"], 3) for m, r in summary.iterrows()}
         | {"calls": len(ledger), "usd": round(ledger["usd"].sum(), 5), "seconds": round(ledger["seconds"].sum(), 1)},
-        "Bench prediction at e = 0: memento ≈ 0.90 (3 first-time terms fail), notebook ≈ 0.33." if E9 else
+        "Bench prediction at e = 0: memento ≈ 0.90 (3 first-time terms fail), notebook ≈ 0.33." if UPDATES else
         "glossary = the ceiling a model that knew the glossary (prompted or fine-tuned) could reach on this stream.",
         series=df, plots={"cumulative.png": fig})

@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["torch", "transformers>=5", "peft", "duckdb", "pandas", "matplotlib"]
 # ///
-"""Runs the harness-adapter experiment (adapter.py) on a Hugging Face Jobs GPU instead of the laptop (see E14).
+"""Runs the harness-adapter experiment (adapter.py) on a Hugging Face Jobs GPU instead of the laptop.
 
 Mounts: /code = this experiments/ folder (read-only), /out = a writable HF bucket for the results.
 It runs `adapter.py base`, then `adapter.py train right STEPS SEED` for each seed, and copies runs/ and registry.jsonl to /out after each,
@@ -29,7 +29,7 @@ shutil.copytree(CODE, WORK / "experiments", ignore=shutil.ignore_patterns("runs"
 urllib.request.urlretrieve(CSV_URL, WORK / "data" / "hr_attrition.csv")
 subprocess.run(["nvidia-smi"], check=False)
 
-if steps == "async":  # hf_job.py async <async_rl.py arguments>: E20, E21
+if steps == "async":  # hf_job.py async <async_rl.py arguments>: Experiment 8
     env = os.environ | {"ASYNC_OUT": str(OUT / "async")}
     sys.exit(subprocess.run([sys.executable, "experiments/async_rl.py", *seeds], cwd=WORK, env=env).returncode)
 
