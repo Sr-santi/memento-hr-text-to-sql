@@ -1,12 +1,12 @@
-"""Results tables: one per decision. Every option gets an absolute score on one scale (% right, 0-100), measured on the
-same questions (or seeds) as its competitors, with a 95% interval. The last column says whether the option is the
-best, tied with the best, or below it. Writes experiments/results.md (shown in both READMEs; each table is a
-booktabs-style image in experiments/tables/, with a text copy below it) and experiments/compare.png.
+"""Builds every table and figure from the saved runs, so no number in the documents is typed by hand twice.
 
-- Real-LLM and adapter results: % of questions right; 95% Wilson interval.
-- Simulated results: % right per seed, mean over seeds; 95% interval = mean ± 1.96 standard errors.
-- "Tied with best" or "below best": paired difference with the best option, over the same questions or seeds, with a
-  95% bootstrap interval (10,000 resamples, fixed seed). Below best only when the whole interval is below 0.
+It fills the marked blocks of README.md, experiments/README.md and experiments/EXPERIMENTS.md, and writes
+experiments/PROMPTS.md, experiments/results.png and the table images in experiments/tables/.
+
+- Experiments on questions: % of questions correct, 95% Wilson interval.
+- Simulated experiments: % correct per seed, mean over seeds, 95% interval = mean ± 1.96 standard errors.
+- "Tied with best" or "below best": paired difference with the best option over the same questions or seeds, 95%
+  bootstrap interval (10,000 resamples, fixed seed). Below best only when the whole interval is below 0.
 
     uv run python experiments/compare.py
 """
@@ -24,7 +24,13 @@ import pandas as pd
 HERE = Path(__file__).parent
 RUNS = HERE / "runs"
 TABLES = HERE / "tables"
+PAPER = {"font.family": "STIXGeneral", "mathtext.fontset": "stix", "font.size": 12, "axes.linewidth": 0.8, "axes.grid": False}
 BLUE, ORANGE, GREY, INK, SOFT = "#257de0", "#f47230", "#c9c9c4", "#1f1f1f", "#6b6b6b"
+
+
+def adapter_runs():
+    """The latest run of each training seed."""
+    return list({f.name[14:]: f for f in sorted(RUNS.glob("*-adapter-v2-grpo-seed*"))}.values())
 
 
 def series(name, file="series.csv"):
@@ -80,109 +86,61 @@ def group(options, kind, lower_is_better=False, n_label=None, ceiling=None, pool
 
 
 def decisions():
-    out = []
+    """{experiment number: its results table}. The text around each table is in EXPERIMENTS.md."""
+    out = {}
+    c = series("planner-calibration")
+    cond = lambda k: c[c.condition == k].sort_values(["term", "question"]).success.values
+    out[3] = dict(metric="Correct", groups=[("", group({
+        "One case with the correct rule": cond("right"), "One correct and one incorrect rule": cond("mixed"),
+        "No cases": cond("none"), "Cases about other terms": cond("other"), "Only an incorrect rule": cond("poison")}, "questions"))])
 
-    e12 = series("real-stream-approaches")
-    e9 = series("real-stream-30")
+    e12, e9 = series("real-stream-approaches"), series("real-stream-30")
     ok = lambda df, m: df[df["mode"] == m].sort_values("step").reward.values
-    out.append(dict(
-        title="How should the planner get the glossary?", short="Glossary in prompt (or notes)",
-        setup="Real LLM, the same 30-question stream for every option, exact evaluator. "
-              "Source: [[E9|course rule vs Memento]] and [[E12|four ways on the same stream]].",
-        metric="Right",
-        groups=[("", group({"Full glossary in the prompt": ok(e12, "glossary"), "Lessons notes in the prompt": ok(e12, "notes"),
-                            "Memento retrieval": ok(e12, "memento"), "Course rule (notebook credit)": ok(e9, "notebook")}, "questions"))],
-        note="The glossary in the prompt needs the glossary written down beforehand; notes and Memento learn it from the "
-             "evaluator. Notes won 2 questions Memento missed and lost none: too few to separate them. Memento scored 25/30 "
-             "in both runs on this stream."))
+    out[4] = dict(metric="Correct", groups=[("", group({
+        "All rules in the prompt": ok(e12, "glossary"), "Accumulated rules": ok(e12, "notes"),
+        "Case memory, Memento update": ok(e12, "memento"), "Case memory, course update": ok(e9, "notebook")}, "questions"))])
 
     t = series("bench-test-fresh-seeds")
     by = lambda v: t[t.variant == v].sort_values("seed").late.values
-    names = {"oracle": "Oracle (knows the right case)", "cosine": "Cosine similarity (no training)",
-             "mlp-memento": "Cosine + MLP Q-network", "loop-replay": "Cosine + looped transformer Q",
-             "mlp-replay": "MLP Q + replay", "mlp-replay-explore": "MLP Q + replay + exploration",
-             "loop-only-replay": "Looped transformer Q alone", "mlp-notebook": "Course rule (notebook credit)"}
-    out.append(dict(
-        title="Which retriever should pick the cases shown?", short="Cosine similarity",
-        setup="Simulated stream of 60 questions, evaluator wrong 30% of the time, 40 test seeds (1000-1039) no setting "
-              "was tuned on, same random draws for every option. Score = questions 41-60 right, mean over seeds. "
-              "Source: [[E17|retrievers on fresh test seeds]].",
-        metric="Right, q. 41-60", n_head="Seeds",
-        groups=[("", group({names[k]: by(k) for k in names}, "seeds", n_label="40", ceiling=names["oracle"]))],
-        note="The oracle is the ceiling, not an option: it knows which case is right. Every learned Q-network is at best "
-             "tied with plain cosine; [[E7|the first comparison]] (seeds 0-39) agrees."))
-
-    c = series("planner-calibration")
-    cond = lambda k: c[c.condition == k].sort_values(["term", "question"]).success.values
-    out.append(dict(
-        title="What does the planner need to see in memory?", short="The right rule",
-        setup="Real LLM, the same 18 questions under each condition. Source: [[E4|planner calibration]].",
-        metric="Right",
-        groups=[("", group({"The right rule": cond("right"), "Right rule + a wrong (poisoned) rule": cond("mixed"),
-                            "Nothing": cond("none"), "Cases about other terms": cond("other"),
-                            "Only a wrong (poisoned) rule": cond("poison")}, "questions"))],
-        note="Only the right rule helps, so the retriever's one job is to surface it."))
-
-    b = series("adapter-v2-base")
-    a = pd.concat([pd.read_csv(f / "eval.csv") for f in sorted(RUNS.glob("*-adapter-v2-grpo-seed*"))])
-    key = ["split", "rules", "memory", "question"]
-    pair = b.merge(a.groupby(key).greedy.mean().rename("after").reset_index(), on=key)
-    groups = []
-    for label, (sp, kd, mem) in {"Test, rule shown in memory": ("test", "orig", "right"),
-                                 "Test, changed rule shown": ("test", "changed", "right"),
-                                 "Test, new term shown": ("test", "new", "right"),
-                                 "Test, no memory": ("test", "orig", "none")}.items():
-        g = pair[(pair.split == sp) & (pair.rules == kd) & (pair.memory == mem)]
-        rows = group({"Adapter (3 seeds pooled)": g.after.values, "Base model": g.greedy.astype(float).values}, "questions",
-                     pooled={"Adapter (3 seeds pooled)": 3})
-        for r in rows:
-            r["n"] = f"{len(g)} × 3" if r["option"].startswith("Adapter") else str(len(g))
-        groups.append((label, rows))
-    out.append(dict(
-        title="Does a GRPO-trained LoRA adapter help a small model?", short="Yes, with memory",
-        setup="Qwen2.5-Coder-0.5B, greedy SQL, test questions never trained on; validation picked the checkpoint. "
-              "Source: [[E18|base model]] and [[E19|adapter, 3 seeds]].",
-        metric="Right", groups=groups,
-        note="The adapter copies whatever rule memory shows, even changed thresholds and terms it never saw. "
-             "Without memory both score 0."))
+    names = {"oracle": "Upper bound (knows the correct case)", "cosine": "Cosine similarity", "mlp-memento": "Cosine + MLP",
+             "loop-replay": "Cosine + looped transformer", "mlp-replay": "Cosine + MLP, replay",
+             "mlp-replay-explore": "Cosine + MLP, replay, exploration", "loop-only-replay": "Looped transformer only",
+             "mlp-notebook": "MLP only, course update"}
+    out[5] = dict(metric="Correct", n_head="Seeds",
+                  groups=[("", group({names[k]: by(k) for k in names}, "seeds", n_label="40", ceiling=names["oracle"]))])
 
     ct = series("bench-case-text")
     # no seed column in this run's file: rows are in job order, seeds 0-39 within each group (Pool.map keeps order)
     cs = lambda e, k, m: ct[(ct.variant == "cosine") & (ct.e == e) & (ct.case_text == k)][m].values
-    groups = []
-    for e in (0.1, 0.3):
-        groups.append((f"Evaluator wrong {e:.0%} · questions 41-60 right (higher is better)",
-                       group({"Question + plan + feedback": cs(e, "plan+feedback", "late"), "Question + plan": cs(e, "plan", "late")},
-                             "seeds", n_label="40")))
-        groups.append((f"Evaluator wrong {e:.0%} · shown a wrong rule (lower is better)",
-                       group({"Question + plan + feedback": cs(e, "plan+feedback", "poison_shown"), "Question + plan": cs(e, "plan", "poison_shown")},
-                             "seeds", lower_is_better=True, n_label="40")))
-    out.append(dict(
-        title="What text should a case's embedding hold?", short="Question + plan + feedback",
-        setup="Simulated, cosine retriever, the same 40 seeds for both texts. Source: [[E8|feedback in the case text]].",
-        metric="Share", n_head="Seeds", groups=groups,
-        note="Adding the evaluator's feedback halves the questions shown a wrong rule. The gain in questions right is "
-             "clear at 10% evaluator error and within noise at 30%."))
+    out[6] = dict(metric="Share", n_head="Seeds", groups=[
+        (f"{label}, evaluator error rate {e:.0%}", group({k: cs(e, v, m) for k, v in {"Question + plan + feedback": "plan+feedback", "Question + plan": "plan"}.items()},
+                                                        "seeds", lower_is_better=low, n_label="40"))
+        for m, label, low in (("late", "Correct answers (higher is better)", False), ("poison_shown", "Prompts with an incorrect rule (lower is better)", True))
+        for e in (0.1, 0.3)])
+
+    b = series("adapter-v2-base")
+    a = pd.concat([pd.read_csv(f / "eval.csv").assign(seed=f.name[-1]) for f in adapter_runs()])
+    key = ["split", "rules", "memory", "question"]
+    pair = b.merge(a.groupby(key).greedy.mean().rename("after").reset_index(), on=key)
+    seeds, groups = a.seed.nunique(), []
+    for label, (sp, kd, mem) in {"Test questions, rule in the prompt": ("test", "orig", "right"), "Changed rules, rule in the prompt": ("test", "changed", "right"),
+                                 "New terms, rule in the prompt": ("test", "new", "right"), "Test questions, no cases": ("test", "orig", "none")}.items():
+        g = pair[(pair.split == sp) & (pair.rules == kd) & (pair.memory == mem)]
+        rows = group({"Trained": g.after.values, "Untrained": g.greedy.astype(float).values}, "questions", pooled={"Trained": seeds})
+        groups.append((label, [r | {"n": f"{len(g)} × {seeds}" if r["option"] == "Trained" else str(len(g))} for r in rows]))
+    out[7] = dict(metric="Correct", groups=groups)
+
     clean = lambda d: d[(d.split == "test") & (d.memory == "right")]
     pooled = lambda d, col: clean(d).assign(i=lambda x: x.groupby("seed").cumcount()).groupby("i")[col].mean().values
     late = series("async-sql", "eval.csv")
-    arms = {"sync": "Fresh samples", "old-sampler": "Fresh samples, old sampler settings", "lag2": "2 steps late",
-            "lag8": "8 steps late", "lag8-fix": "8 steps late, corrected"}
-    e19 = pd.concat([pd.read_csv(f / "eval.csv").assign(seed=f.name[-1]) for f in sorted(RUNS.glob("*-adapter-v2-grpo-seed*"))])
     base = series("sampler-mismatch", "base.csv")
     base = clean(base[base.decoding == "plain"])
+    assert list(clean(a[a.seed == "1"]).question) == list(base.question), "options must answer the same questions"
+    arms = {"sync": "Age 0", "old-sampler": "Age 0, default sampler", "lag2": "Age 2", "lag8-fix": "Age 8, corrected", "lag8": "Age 8"}
     options = {v: pooled(late[late.arm == k], "right") for k, v in arms.items()}
-    options |= {"Earlier adapter (150 steps, T4)": pooled(e19, "greedy"), "Untrained model": base.right.values}
-    assert list(clean(e19[e19.seed == "1"]).question) == list(base.question), "options must answer the same questions"
-    rows = group(options, "questions", pooled=dict.fromkeys(set(options) - {"Untrained model"}, 3))
-    out.append(dict(
-        title="Can the adapter train on late samples (async RL)?", short="Yes, up to 2 steps late",
-        setup="0.5B model, 40 GRPO steps, the same start and questions for every option. Late = the samples were written by the weights "
-              "of N steps ago, as happens when one GPU writes and another trains. Score: the 24 test questions with a rule in memory. "
-              "Source: [[E21|late samples]], [[E19|the earlier adapter]] and [[E20|the sampler check]].",
-        metric="Right", groups=[("", [r | {"n": f"{r['n']} × 3" if r["option"] != "Untrained model" else r["n"]} for r in rows])],
-        note="2 steps late ends as good as fresh, but learns more slowly. At 8 steps late training breaks; the correction saves 2 of 3 seeds. "
-             "Fresh samples stay the default: late samples never scored higher."))
+    options |= {"Trained in Experiment 7": pooled(a, "greedy"), "Untrained": base.right.values}
+    runs = {v: late[late.arm == k].seed.nunique() for k, v in arms.items()} | {"Trained in Experiment 7": seeds, "Untrained": 1}
+    out[8] = dict(metric="Correct", groups=[("", [r | {"n": f"{r['n']} × {runs[r['option']]}"} for r in group(options, "questions", pooled=runs)])])
     return out
 
 
@@ -190,8 +148,8 @@ def pct(x, digits=0):
     return f"{100 * x:.{digits}f}"
 
 
-CALL = {"best": "best", "tied with best": "tied with best", "below best": "below best", "same answers": "same answers",
-        "ceiling": "ceiling"}
+CALL = {"best": "best", "tied with best": "tied with best", "below best": "below best", "same answers": "same result",
+        "ceiling": "upper bound"}
 
 
 def cells(d):
@@ -202,8 +160,8 @@ def cells(d):
             out.append(("group", [name], False))
         for r in rows:
             k = r["digits"]
-            out.append(("row", [r["option"], f"{pct(r['mean'], k)}%", f"{pct(r['lo'], k)}–{pct(r['hi'], k)}%", str(r["n"]),
-                                CALL[r["call"]]], r["call"] == "best"))
+            out.append(("best" if r["call"] == "best" else "row", [r["option"], f"{pct(r['mean'], k)}%", f"{pct(r['lo'], k)}–{pct(r['hi'], k)}%", str(r["n"]),
+                                CALL[r["call"]]], False))
     return out
 
 
@@ -240,9 +198,11 @@ def table_png(rows, align, path, size=13):
             fig.text(X(pad), Y(y + line * 0.7), c[0], fontproperties=fonts["normalitalic"], color=INK)
             y += line
             continue
+        if kind == "best":  # the highlighted row
+            fig.add_artist(plt.Rectangle((X(pad * 0.5), Y(y + line)), X(W - pad), line / H, facecolor="#dcefe3", edgecolor="none", zorder=-1))
         for j, (t, al) in enumerate(zip(c, align)):
-            f = fonts["bold" + "normal"] if kind == "head" or (bold and j in (1, ncol - 1)) else fonts["normalnormal"]
-            if kind == "row" and t == "ceiling":
+            f = fonts["bold" + "normal"] if kind in ("head", "best") or (bold and j in (1, ncol - 1)) else fonts["normalnormal"]
+            if kind == "row" and t == "upper bound":
                 f = fonts["normalitalic"]
             xpos = {"l": xs[j], "r": xs[j] + colw[j], "c": xs[j] + colw[j] / 2}[al]
             fig.text(X(xpos), Y(y + line * 0.7), t, fontproperties=f, color=INK, ha={"l": "left", "r": "right", "c": "center"}[al])
@@ -260,7 +220,7 @@ def md_table(rows, align):
     head = rows[0][1]
     out = ["| " + " | ".join(head) + " |", "|" + "|".join({"l": ":--", "r": "--:", "c": ":-:"}[a] for a in align) + "|"]
     for kind, c, bold in rows[1:]:
-        c = [f"*{c[0]}*"] + [""] * (len(head) - 1) if kind == "group" else [f"**{t}**" if bold and j in (1, len(c) - 1) else t
+        c = [f"*{c[0]}*"] + [""] * (len(head) - 1) if kind == "group" else [f"**{t}**" if kind == "best" or bold and j in (1, len(c) - 1) else t
                                                                            for j, t in enumerate(c)]
         out.append("| " + " | ".join(c) + " |")
     return "\n".join(out)
@@ -270,108 +230,255 @@ def slug(heading):  # GitHub's anchor for a markdown heading
     return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
 
 
-def links(text, prefix):
-    """[[E9|words]] -> [words](EXPERIMENTS.md#<that run's section>): readable names, the run number only in the link."""
-    heads = {m.group(1): slug(m.group(0)[3:]) for m in re.finditer(r"^## (E\d+) ·.*$", (HERE / "EXPERIMENTS.md").read_text(), re.M)}
-    return re.sub(r"\[\[(E\d+)\|([^\]]+)\]\]", lambda m: f"[{m.group(2)}]({prefix}EXPERIMENTS.md#{heads[m.group(1)]})", text)
+def links(text, prefix=""):
+    """[[8|words]] -> a link to Experiment 8 in EXPERIMENTS.md."""
+    heads = {m.group(1): slug(m.group(0)[3:]) for m in re.finditer(r"^## Experiment (\d+)\..*$", (HERE / "EXPERIMENTS.md").read_text(), re.M)}
+    return re.sub(r"\[\[(\d+)\|([^\]]+)\]\]", lambda m: f"[{m.group(2)}]({prefix}EXPERIMENTS.md#{heads[m.group(1)]})", text)
 
 
-def markdown(ds, prefix=""):
-    """prefix: path from the README to this folder ("" for experiments/README.md, "experiments/" for the project one)."""
-    TABLES.mkdir(exist_ok=True)
-    summary = [("head", ["#", "Decision", "Better option"], True)] + [("row", [str(i), d["title"], d["short"]], False)
-                                                                    for i, d in enumerate(ds, 1)]
-    sw = table_png(summary, "lll", TABLES / "summary.png")
-    root = "../" if prefix == "" else ""
-    lines = ["## How we measure",
-             "",
-             "**Task.** A Spanish question about an HR glossary term (*¿Cuántos empleados son estrellas en ascenso?*) → "
-             "the agent writes SQL → DuckDB returns a count.",
-             "",
-             f'<img src="{root}docs/process.png" alt="One question through the agent: retriever, planner, executor, evaluator, '
-             f'reward, case bank, Q-network" width="720">',
-             "",
-             "**Right answer.** Each term has a glossary rule; its SQL count on the HR CSV is the truth "
-             "(Flight Risk 6, Rising Star 30, Stagnant Role 181). An answer is right only if its count is exactly that.",
-             "",
-             "**Score.** The % of questions answered right. Every table uses this one scale.",
-             "",
-             "**Three ways we ran the agent:**",
-             "",
-             "| Setup | What answers | Questions scored | Repeats | Cost |",
-             "|:--|:--|:--|:--|:--|",
-             "| Real LLM | the notebook's planner and executor (gemini-3.1-flash-lite) | a stream of 30 questions, the same "
-             "order for every option; or 18 fixed questions |  1 run | US$0.02–0.03 per run |",
-             "| Simulation | real embeddings, a planner that succeeds at the rates [[E4|measured with the real LLM]], an "
-             "evaluator wrong 0–30% of the time | questions 41–60 of a 60-question stream | 40 seeds | free |",
-             "| Small model | Qwen2.5-Coder-0.5B writing the SQL, before and after LoRA + GRPO training (cloud T4 or A10G) | 6 test "
-             "questions, 6 with changed rules, 12 about new terms | 3 seeds | US$0.08 per seed and option |",
-             "",
-             "**Fair comparison.** Inside a table, every option answers the same questions (or runs the same seeds). "
-             "Settings are chosen on separate data: learning rates on tuning seeds 0–19, the adapter's checkpoint on "
-             "validation questions. Test questions and seeds are scored once.",
-             "",
-             "**Deciding.** Each score has a 95% interval (Wilson for questions, mean ± 1.96 standard errors for seeds). "
-             "*Best* = highest score. *Tied with best*: compared question by question (or seed by seed) with the best "
-             "option, the 95% interval of the difference includes 0. *Below best*: it does not. *Ceiling*: a yardstick "
-             "that knows the answer, not an option.",
-             "",
-             f"Details, splits per run and proofs: [EXPERIMENTS.md]({prefix}EXPERIMENTS.md) → *How we test* and *Formal results*.",
-             "",
-             "## Results: which option was better",
-             "",
-             "Generated by `experiments/compare.py` from the saved runs. *n* = questions.",
-             "",
-             f'<img src="{prefix}tables/summary.png" alt="Summary: the better option for each decision" width="{sw}">',
-             "",
-             f"![Absolute scores with 95% intervals for every option]({prefix}compare.png)", ""]
-    for i, d in enumerate(ds, 1):
-        rows = cells(d)
-        w = table_png(rows, "lrcrl", TABLES / f"decision-{i}.png")
-        lines += [f"### {i}. {d['title']}", "", links(d["setup"], prefix), "",
-                  f'<img src="{prefix}tables/decision-{i}.png" alt="Table: {d["title"]}" width="{w}">', "",
-                  links(d["note"], prefix), "", "<details><summary>Table as text</summary>", "", md_table(rows, "lrcrl"), "", "</details>", ""]
+def fill(path, name, text):
+    """Replaces what is between <!-- name --> and <!-- /name --> in a document."""
+    doc, n = re.subn(rf"(<!-- {name} -->\n).*?(<!-- /{name} -->)", lambda m: m.group(1) + text + "\n" + m.group(2), path.read_text(), flags=re.S)
+    assert n == 1, f"{path.name}: marker {name} found {n} times"
+    path.write_text(doc)
+
+
+def picture(rows, align, name, alt, prefix=""):
+    """A table as a booktabs image, with the same table as text below it."""
+    plain = lambda c: re.sub(r"\[\[\d+\|(.*?)\]\]", r"\1", c)
+    w = table_png([(k, [plain(t) for t in c], b) for k, c, b in rows], align, TABLES / f"{name}.png")
+    return (f'<img src="{prefix}tables/{name}.png" alt="{alt}" width="{w}">\n\n<details><summary>Table as text</summary>\n\n'
+            f"{links(md_table(rows, align), prefix)}\n\n</details>")
+
+
+def cost_table():
     cost = pd.read_csv(HERE / "costs.csv")
-    rows = [("head", ["Experiment", "Where", "Minutes", "US$"], True)]
-    for day, g in cost.groupby("date", sort=False):
-        rows.append(("group", [day], False))
-        rows += [("row", [r.experiment, r.where, "–" if pd.isna(r.minutes) else f"{r.minutes:.0f}", "<0.01" if r.usd < 0.005 else f"{r.usd:.2f}"], False)
-                 for r in g.itertuples()]
-    w = table_png(rows, "llrr", TABLES / "cost.png")
-    lines += ["## What it cost", "",
-              f"**US${cost.usd.sum():.2f} in total**, of which US${cost.usd[cost['where'] != 'OpenRouter API'].sum():.2f} is cloud GPU and the rest model calls. "
-              "Simulations and local runs are free. GPU cost = job minutes × list price, "
-              "failed jobs included.", "",
-              f'<img src="{prefix}tables/cost.png" alt="Table: cost of each paid experiment" width="{w}">', "",
-              "<details><summary>Table as text</summary>", "", md_table(rows, "llrr"), "", "</details>", ""]
-    return links("\n".join(lines), prefix)
+    rows = [("head", ["Work", "Experiment", "Where", "Minutes", "US$"], True)]
+    rows += [("row", [r.work, f"[[{r.experiment}|{r.experiment}]]", r.where, "–" if pd.isna(r.minutes) else f"{r.minutes:.0f}", "<0.01" if r.usd < 0.005 else f"{r.usd:.2f}"], False)
+             for r in cost.itertuples()]
+    return (f"Total: **US${cost.usd.sum():.2f}**, of which US${cost.usd[cost['where'] != 'OpenRouter API'].sum():.2f} is GPU time (job minutes × list price, failed jobs included).\n\n"
+            + picture(rows, "lclrr", "cost", "Table: cost of each paid run"))
 
 
-def plot(ds):
-    blocks = [(i, d, name, rows) for i, d in enumerate(ds, 1) for name, rows in d["groups"]]
-    sizes = [len(rows) + 1.2 for _, _, _, rows in blocks]
-    fig, axes = plt.subplots(len(blocks), 1, figsize=(9, 1.0 + 0.34 * sum(sizes)), height_ratios=sizes, sharex=True)
-    shown = set()
-    for ax, (i, d, name, rows) in zip(axes, blocks):
-        y = list(range(len(rows)))[::-1]
-        for yi, r in zip(y, rows):
-            c = BLUE if r["call"] in ("best", "tied with best", "same answers") else INK if r["call"] == "ceiling" else GREY
-            ax.plot([r["lo"], r["hi"]], [yi, yi], color=c, lw=2.5, solid_capstyle="round")
-            ax.plot(r["mean"], yi, "o", color=c, ms=8, mec="white", mew=1.5)
-            ax.text(1.02, yi, f"{100 * r['mean']:.0f}%", va="center", fontsize=8.5, color=INK, transform=ax.get_yaxis_transform())
-        ax.set_yticks(y, [r["option"] for r in rows], fontsize=8.5)
-        ax.set_ylim(-0.6, len(rows) - 0.4)
-        ax.set_xlim(0, 1)
-        head = f"{i}. {d['title']}" if i not in shown else ""
-        shown.add(i)
-        ax.set_title("\n".join(t for t in (head, f"   {name}" if name else "") if t), loc="left", fontsize=9.5)
-        ax.grid(axis="y", visible=False)
-        ax.spines[["top", "right"]].set_visible(False)
-    axes[-1].xaxis.set_major_formatter(lambda v, _: f"{100 * v:.0f}%")
-    axes[-1].set_xlabel("absolute score with 95% interval (blue = best or tied with best, grey = below best, black = ceiling)")
-    fig.tight_layout()
-    fig.savefig(HERE / "compare.png", dpi=130)
-    plt.close(fig)
+PAPERS = {"memento": "https://arxiv.org/abs/2508.16153", "areal": "https://arxiv.org/abs/2505.24298", "vcpo": "https://arxiv.org/abs/2602.17616",
+          "scaling": "https://arxiv.org/abs/2607.01083"}
+
+
+# Every approach, scored on one metric. (panel title, reference and evaluation set, [(name, experiment, option)]); the reference comes first.
+TRIED = [
+    ("Content of the prompt", [("No cases", 3, "No cases"), ("All rules in the prompt", 4, "All rules in the prompt"),
+                               ("One case with the correct rule", 3, "One case with the correct rule"),
+                               ("One correct and one incorrect rule", 3, "One correct and one incorrect rule"), ("Accumulated rules", 4, "Accumulated rules"),
+                               ("Case memory, Memento update", 4, "Case memory, Memento update"), ("Case memory, course update", 4, "Case memory, course update"),
+                               ("Cases about other terms", 3, "Cases about other terms"), ("Only an incorrect rule", 3, "Only an incorrect rule")]),
+    ("Selection of the cases (simulation)", [(n, 5, n) for n in ("Cosine similarity", "Cosine + MLP", "Cosine + looped transformer", "Cosine + MLP, replay",
+                                                                  "Cosine + MLP, replay, exploration", "Looped transformer only", "MLP only, course update")]),
+    ("Training of the small model (GRPO)", [("Untrained", 8, "Untrained"), ("Sample age 0", 8, "Age 0"), ("Sample age 2", 8, "Age 2"),
+                                            ("Sample age 8, corrected", 8, "Age 8, corrected"), ("Sample age 0, 150 steps", 7, "Trained in Experiment 7"),
+                                            ("Sample age 8", 8, "Age 8")]),
+]
+
+
+def approaches(val):
+    """The results figure (bars with 95% intervals) and the table with every approach."""
+    groups = []
+    for title, items in TRIED:
+        rows = [(name, exp, val[8 if exp == 7 else exp, o]) for name, exp, o in items]
+        groups.append((title, rows[:1] + sorted(rows[1:], key=lambda r: -r[2]["mean"])))
+    best = lambda rows: max(range(len(rows)), key=lambda y: rows[y][2]["mean"])  # first on a tie: TRIED lists the simplest first
+    with plt.rc_context(PAPER):
+        fig, axes = plt.subplots(3, 1, figsize=(8, 8.6), height_ratios=[len(g[1]) + 0.6 for g in groups], sharex=True)
+        for k, (ax, (title, rows)) in enumerate(zip(axes, groups)):
+            m = np.array([100 * r["mean"] for _, _, r in rows])
+            err = np.array([[100 * (r["mean"] - r["lo"]), 100 * (r["hi"] - r["mean"])] for _, _, r in rows]).T.clip(0)
+            ax.xaxis.grid(True, color="#d9d9d9", lw=0.6)
+            ax.set_axisbelow(True)
+            bars = ax.barh(range(len(rows)), m, height=0.6, color="#9ecae1", edgecolor="black", lw=0.7)
+            bars[best(rows)].set_facecolor("#08519c")
+            ax.errorbar(m, range(len(rows)), xerr=err, fmt="none", ecolor="black", elinewidth=1, capsize=3)
+            ax.axvline(m[0], color="#b2182b", ls="--", lw=1.1)
+            ax.set_yticks(range(len(rows)), [r[0] for r in rows])
+            ax.set_ylim(len(rows) - 0.4, -0.6)
+            ax.set_xlim(0, 103)
+            ax.tick_params(direction="in", top=True, right=False, left=False)
+            ax.set_title(f"({'abc'[k]}) {title}", loc="left", fontsize=12.5)
+        axes[-1].set_xlabel("Correct answers (%)")
+        axes[-1].set_xticks(range(0, 101, 20))
+        from matplotlib.lines import Line2D
+        from matplotlib.patches import Patch
+        fig.legend(handles=[Patch(fc="#08519c", ec="black", lw=0.7, label="best"), Patch(fc="#9ecae1", ec="black", lw=0.7, label="other approaches"),
+                            Line2D([], [], color="#b2182b", ls="--", lw=1.1, label="reference"),
+                            Line2D([], [], color="black", lw=1, marker="|", ms=7, label="95% interval")], loc="lower center", ncol=4, frameon=False, fontsize=11)
+        fig.tight_layout(rect=(0, 0.035, 1, 1), h_pad=1.2)
+        fig.savefig(HERE / "results.png", dpi=200, facecolor="white")
+        plt.close(fig)
+    out = [("head", ["Approach", "Correct", "Difference", "Evaluated on", "Experiment"], True)]
+    for title, rows in groups:
+        out.append(("group", [title], False))
+        for y, (name, exp, r) in enumerate(rows):
+            d = round(100 * r["mean"]) - round(100 * rows[0][2]["mean"])
+            gap = "reference" if y == 0 else "0" if d == 0 else f"{d:+d}".replace("-", "−")
+            n = str(r["n"])
+            n = f"{n} seeds" if exp == 5 else f"{n} questions" if "×" not in n else n.replace(" × 1", "").replace(" ×", " questions ×") + ("" if n.endswith("× 1") else " seeds")
+            out.append(("best" if y == best(rows) else "row", [name, f"{100 * r['mean']:.0f}%", gap, n if "questions" in n or "seeds" in n else f"{n} questions", f"[[{exp}|{exp}]]"], False))
+    return picture(out, "lrrlc", "approaches", "Table: every approach, its share of correct answers and the difference from the reference; the best of each group is highlighted", "experiments/")
+
+
+def training_figure():
+    """Experiment 7: training reward and validation accuracy against the step, mean and range of the seeds."""
+    with plt.rc_context(PAPER):
+        fig, axes = plt.subplots(1, 2, figsize=(8, 3), sharey=True)
+        for ax, file, col, label in ((axes[0], "series.csv", "reward", "(a) Training questions"), (axes[1], "val.csv", "val_greedy", "(b) Validation questions")):
+            m = pd.concat([pd.read_csv(f / file).set_index("step")[col] for f in adapter_runs()], axis=1) * 100
+            m = m.rolling(10, min_periods=1).mean() if col == "reward" else m
+            ax.fill_between(m.index, m.min(axis=1), m.max(axis=1), color="#9ecae1", alpha=0.6, lw=0, label="range of the 3 seeds")
+            ax.plot(m.index, m.mean(axis=1), color="#08519c", lw=1.6, marker="o" if col != "reward" else None, ms=4, label="mean")
+            ax.set_title(label, loc="left", fontsize=12.5)
+            ax.set_xlabel("Training step")
+            ax.set_ylim(0, 103)
+            ax.set_xlim(0, 152)
+            ax.grid(True, color="#d9d9d9", lw=0.6)
+            ax.tick_params(direction="in", top=True, right=True)
+        axes[0].set_ylabel("Correct (%)")
+        axes[1].legend(loc="lower right", frameon=False, fontsize=11)
+        fig.tight_layout()
+        fig.savefig(HERE / "training.png", dpi=200, facecolor="white")
+        plt.close(fig)
+
+
+def prompts_page():
+    """experiments/PROMPTS.md: the exact prompts, copied from the code that sends them."""
+    import adapter
+    nb = json.loads((HERE.parent / "memento_hr.ipynb").read_text())
+    code = "\n".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
+    planner, executor = (re.search(rf"^{n} = \'\'\'(.*?)\'\'\'", code, re.S | re.M).group(1) for n in ("PLANNER", "EXECUTOR"))
+    checker = re.search(r'^TERM_QUESTION = (.*?\}\}\})', code, re.S | re.M).group(1)
+    system, user = (m["content"].replace(adapter.SCHEMA, "…35 columns with their types…") for m in adapter.prompt(adapter.items("test", "new")[0], "right"))
+    return f"""# The prompts
+
+Written by `compare.py` from the code that sends them. `{{schema}}` is the list of the table's 35 columns; `{{cases}}` holds the past cases.
+
+## The agent ([memento_hr.ipynb](../memento_hr.ipynb))
+
+**Planner** (Gemini 3.1 Flash Lite). The user message is the question.
+
+```text
+{planner}
+```
+
+**Executor** (same model). The user message is the question and the plan.
+
+```text
+{executor}
+```
+
+**Evaluator** (Jev, a classification model). It only identifies the term. The code then compares the count with the count of the correct rule.
+
+```python
+{checker}
+```
+
+## Content of `{{cases}}` in each approach
+
+| Approach | Experiment | Content |
+|:--|:-:|:--|
+| No cases | 3 | `No past cases.` |
+| One case with the correct rule | 3 | a failed case about the same term, whose feedback quotes the correct rule, and a correct case about another term |
+| Only an incorrect rule | 3 | a case about the same term with an incorrect rule marked "Correct", and a correct case about another term |
+| One correct and one incorrect rule | 3 | both cases about the same term described above |
+| Cases about other terms | 3 | two correct cases about other terms |
+| All rules in the prompt | 4 | the three definitions, no cases |
+| Accumulated rules | 4 | every rule the evaluator has quoted so far |
+| Case memory | 4 | the 2 cases with the highest score |
+
+## The small model (Experiments 7 and 8)
+
+One prompt replaces the planner and the executor. This is a test prompt about a term absent from training.
+
+```text
+[system]
+{system}
+
+[user]
+{user}
+```
+"""
+
+
+def index(ds, prefix=""):
+    """One row per experiment: question, result, and what the literature reports."""
+    val = {(i, r["option"]): r for i, d in ds.items() for _, rows in d["groups"] for r in rows}
+    p = lambda i, o: f"{100 * val[i, o]['mean']:.0f}%"
+    bad = {r["option"]: f"{100 * r['mean']:.0f}%" for r in ds[6]["groups"][-1][1]}
+    link = lambda k, words: f"[{words}]({PAPERS[k]})"
+    rows = [
+        ("Does the agent pass the test in the brief?", "First attempt 144 (incorrect), second attempt 30 (correct)", "–"),
+        ("Does the evaluator identify the correct term?", "36 of 36 questions", "–"),
+        ("What must the prompt contain?", f"The correct rule: {p(3, 'One case with the correct rule')}. Without it: {p(3, 'No cases')}", "–"),
+        ("How should the rules reach the prompt?", f"All rules in the prompt {p(4, 'All rules in the prompt')}; case memory {p(4, 'Case memory, Memento update')}",
+         f"{link('memento', 'Memento')}: case memory adds 4.7 to 9.6 points"),
+        ("Which method should select the cases?", f"Cosine similarity {p(5, 'Cosine similarity')}; best Q-network {p(5, 'Cosine + MLP')}",
+         f"{link('memento', 'Memento')}: a learned selector adds 0.6 to 1.0 points"),
+        ("Which text should represent a case?", f"With the feedback included, prompts with an incorrect rule fall from {bad['Question + plan']} to {bad['Question + plan + feedback']}", "–"),
+        ("Does reinforcement learning improve a small model?", f"From {p(8, 'Untrained')} to {p(8, 'Trained in Experiment 7')}", "–"),
+        ("Can training use samples from older weights?", f"Age 2: {p(8, 'Age 2')}. Age 8: {p(8, 'Age 8')}, or {p(8, 'Age 8, corrected')} with a correction",
+         f"{link('areal', 'AReaL')}: little loss up to age 8, with a correction"),
+    ]
+    return links("| # | Question | Result | In the literature |\n|:-:|:--|:--|:--|\n" + "\n".join(
+        f"| [[{i}|{i}]] | {q} | {a} | {b} |" for i, (q, a, b) in enumerate(rows, 1)), prefix)
+
+
+def story(ds):
+    """The results section of the project README."""
+    val = {(i, r["option"]): r for i, d in ds.items() for _, rows in d["groups"] for r in rows}
+    p = lambda i, o: f"{100 * val[i, o]['mean']:.0f}%"
+    link = lambda k, words: f"[{words}]({PAPERS[k]})"
+    return links(f"""{index(ds, "experiments/")}
+
+Each number links to the experiment: its method, hyperparameters, commands and full results. *Points* are percentage points: from 21% to 100% is +79 points.
+
+### Comparison of all approaches
+
+Every approach is scored on one metric, the **percentage of questions answered correctly**. Each group has a **reference**, its starting point. The best approach of each group is highlighted; when several tie, the simplest one is.
+
+![Bar chart with 95% intervals: percentage of correct answers of every approach in three groups](experiments/results.png)
+
+{approaches(val)}
+
+Compare approaches inside a group only, because each group uses its own questions.
+
+### Content of the prompt ([[3|Experiment 3]], [[4|Experiment 4]])
+
+The model answers correctly only when the prompt contains the correct rule: {p(3, "One case with the correct rule")} with it, {p(3, "No cases")} without it. It also copies an incorrect rule.
+
+**Best:** write all the rules in the prompt ({p(4, "All rules in the prompt")}). This requires that the rules are already written down and fit in the prompt. If they are not written down, accumulating the rules quoted by the evaluator reaches {p(4, "Accumulated rules")}, and case memory {p(4, "Case memory, Memento update")}.
+
+### Selection of the cases ([[5|Experiment 5]], [[6|Experiment 6]])
+
+When the memory holds more cases than the prompt shows, a method must select them. We compared the similarity of the texts with neural networks trained to predict which case helps (Q-networks).
+
+**Best:** cosine similarity ({p(5, "Cosine similarity")}), which needs no training. No Q-network scored higher. {link("memento", "Memento")} also reports a small gain from learning, 0.6 to 1.0 points.
+
+### Training of the small model ([[7|Experiment 7]], [[8|Experiment 8]])
+
+Qwen 0.5B receives the cases and writes the SQL. Before training it is correct in {p(8, "Untrained")} of the questions: in 16 of its 19 errors it copies the incorrect plan of the case instead of the rule in the feedback. We trained it with reinforcement learning (GRPO), rewarding correct answers. It reached {p(8, "Trained in Experiment 7")}, including rules and terms absent from training.
+
+Training is faster when one GPU generates samples while another updates the weights (asynchronous training). The samples then come from older weights. Their **age** is the number of updates made since those weights.
+
+<img src="docs/exp/age.png" alt="Synchronous training: each version learns from its own samples. Asynchronous training: version 3 learns from samples of version 1, so the sample age is 2" width="760">
+
+**Best:** samples from the current weights, age 0 ({p(8, "Age 0")}). Age 2 loses nothing ({p(8, "Age 2")}). Age 8 falls to {p(8, "Age 8")}, and a correction that reduces the weight of outdated samples restores {p(8, "Age 8, corrected")} (2 seeds only).
+
+One test question, *¿Cuántos empleados entran en la categoría estrella en ascenso?*, answered by each model:
+
+| Model | Filter in its SQL | Correct |
+|:--|:--|:-:|
+| Untrained | `PerformanceRating = 4 AND YearsSinceLastPromotion <= 1` | no |
+| Trained, age 0 | `YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No'` | yes |
+| Trained, age 8 | `YearsAtCompany <= 2 AND JobInvolvement = 'Star'` | no |
+| Trained, age 8, corrected | `YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No'` | yes |
+
+The literature shows the same pattern, with larger models and other tasks. {link("areal", "AReaL")} trains well up to age 8 with a correction; without it, at age 4, its MATH500 score falls from 89.5 to 66.9. {link("vcpo", "Stable Asynchrony")} reports that limiting the weight of each sample is not enough at age 12. {link("scaling", "Scaling Laws for Collapse")} finds that the highest stable learning rate is inversely proportional to the age.""", "experiments/")
 
 
 def check():
@@ -382,20 +489,22 @@ def check():
     assert [r["call"] for r in group({"a": [0.1] * 5, "b": [0.5] * 5}, "seeds", lower_is_better=True)] == ["best", "below best"]
     assert {r["call"] for r in group({"a": [0, 0], "b": [0, 0]}, "questions")} == {"same answers"}
     assert [r["call"] for r in group({"o": [1.0] * 5, "a": [0.5] * 5}, "seeds", ceiling="o")] == ["ceiling", "best"]
-    assert slug("E9 · real-stream-30 (2026-12-17, real LLM)") == "e9--real-stream-30-2026-12-17-real-llm"
+    assert slug("Experiment 5. Selecting the cases") == "experiment-5-selecting-the-cases"
     assert pct(0.5) == "50" and pct(0.9625, 1) == "96.2"
     assert md_table([("head", ["a", "b"], True), ("group", ["g"], False), ("row", ["x", "1%"], True)], "lr").count("\n") == 3
 
 
 if __name__ == "__main__":
     check()
-    ds = decisions()
-    md = markdown(ds)
-    (HERE / "results.md").write_text(md + "\n")
-    plot(ds)
-    readme = HERE.parent / "README.md"
-    block = "<!-- results:start -->\n" + markdown(ds, "experiments/") + "\n<!-- results:end -->"
-    readme.write_text(re.sub(r"<!-- results:start -->.*<!-- results:end -->", lambda _: block, readme.read_text(), flags=re.S))
+    TABLES.mkdir(exist_ok=True)
+    ds, root = decisions(), HERE.parent / "README.md"
+    for i, d in ds.items():
+        fill(HERE / "EXPERIMENTS.md", f"table {i}", picture(cells(d), "lrcrl", f"experiment-{i}", f"Table: results of Experiment {i}"))
+    fill(HERE / "README.md", "index", index(ds))
+    fill(HERE / "README.md", "cost", cost_table())
+    fill(root, "results", story(ds))
+    training_figure()
+    (HERE / "PROMPTS.md").write_text(prompts_page())
     from track import REGISTRY, render
     render([json.loads(l) for l in REGISTRY.read_text().splitlines()])
-    print(md)
+    print("tables and figures rebuilt")

@@ -1,12 +1,12 @@
-date,experiment,where,minutes,usd
-2026-12-15,notebook test,OpenRouter API,,0.0048
-2026-12-17,planner calibration,OpenRouter API,,0.0233
-2026-12-17,evaluator accuracy,OpenRouter API,,0.0003
-2026-12-17,real stream of 30 questions,OpenRouter API,,0.0192
-2026-12-18,sampling without memory,OpenRouter API,,0.0333
-2026-12-18,four approaches on the stream,OpenRouter API,,0.0277
-2026-12-18,first adapter,T4 at $0.40/h,17.7,0.1177
-2026-12-18,clean adapter (3 seeds),T4 at $0.40/h,37.9,0.2526
-2026-12-18,failed first attempt,T4 at $0.40/h,13.5,0.0898
-2026-12-22,sampler check,A10G at $1.00/h,1.5,0.0245
-2026-12-22,late samples (5 options × 3 seeds),A10G at $1.00/h,73.9,1.2313
+date,work,experiment,where,minutes,usd
+2026-12-15,Notebook,1,OpenRouter API,,0.0048
+2026-12-17,Evaluator accuracy,2,OpenRouter API,,0.0003
+2026-12-17,Prompt content,3,OpenRouter API,,0.0233
+2026-12-18,Sampling without cases,3,OpenRouter API,,0.0333
+2026-12-17,Case memory: two update rules,4,OpenRouter API,,0.0192
+2026-12-18,"All rules, accumulated rules, case memory",4,OpenRouter API,,0.0277
+2026-12-18,Preliminary training,7,T4 at $0.40/h,17.7,0.1177
+2026-12-18,Failed training job,7,T4 at $0.40/h,13.5,0.0898
+2026-12-18,Training (3 seeds),7,T4 at $0.40/h,37.9,0.2526
+2026-12-22,Sampler check,8,A10G at $1.00/h,1.5,0.0245
+2026-12-22,Sample age (5 options × 3 seeds),8,A10G at $1.00/h,73.9,1.2313
