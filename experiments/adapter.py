@@ -127,7 +127,7 @@ def answer(sql):
     except Exception:
         return None
     if df.shape == (1, 1) and pd.api.types.is_number(df.iat[0, 0]):
-        return int(df.iat[0, 0])
+        return int(df.iat[0, 0]) if pd.notna(df.iat[0, 0]) and abs(df.iat[0, 0]) != float("inf") else None  # SUM or AVG over no rows is NaN
     return len(df)
 
 
@@ -280,6 +280,7 @@ def train(memory, steps=150, seed=1, G=8, lr=1e-4, val_every=25):
 
 
 def check():
+    assert answer("SELECT AVG(Age) FROM employees WHERE Age > 999") is None and answer("SELECT 7") == 7
     """No prompt quotes a question from another split; changed rules give counts the old rules do not."""
     pools = {sp: {QUESTIONS[t][i] for t in TERMS for i in r} for sp, r in SPLIT.items()}
     for sp, kind, mem in TEST_SETS:
