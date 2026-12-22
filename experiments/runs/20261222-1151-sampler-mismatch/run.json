@@ -1,0 +1,36 @@
+{
+ "id": "20261222-1151-sampler-mismatch",
+ "date": "2026-12-22 11:51",
+ "name": "sampler-mismatch",
+ "kind": "real",
+ "question": "Did our own GRPO runs train on off-policy samples?",
+ "config": {
+  "model": "Qwen2.5-Coder-0.5B-Instruct",
+  "hardware": "A10G (HF Jobs a10g-small)",
+  "seeds": [
+   1,
+   2,
+   3
+  ],
+  "questions_per_step": 4,
+  "group": 8,
+  "lora": "r 16, alpha 32, all linear",
+  "optimizer": "AdamW",
+  "checkpoint": "last step (none picked)",
+  "dtype": "float32",
+  "questions": 8,
+  "samples": 8
+ },
+ "metrics": {
+  "mean |log ratio|, sql model defaults": 0.9674,
+  "mean |log ratio|, sql plain": 0.0,
+  "max |log ratio|, sql model defaults": 1.8661,
+  "max |log ratio|, sql plain": 0.0,
+  "greedy right, model defaults": "5/36",
+  "greedy right, plain": "5/36",
+  "usd": 0.02
+ },
+ "notes": "Yes, a little: generate() kept the model's top_p 0.8, top_k 20 and repetition penalty 1.05.",
+ "git": "4290e0b",
+ "python": "3.12.3"
+}

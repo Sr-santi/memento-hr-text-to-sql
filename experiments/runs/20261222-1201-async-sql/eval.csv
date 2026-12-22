@@ -1,0 +1,1171 @@
+split,rules,memory,term,question,right,answer,env,arm,seed
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,1
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,1
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,old-sampler,1
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,old-sampler,1
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,old-sampler,1
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,old-sampler,1
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,1
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,1
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,old-sampler,1
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,old-sampler,1
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,old-sampler,1
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,old-sampler,1
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,1
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,1
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1;
+```",sql,old-sampler,1
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1;
+```",sql,old-sampler,1
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,old-sampler,1
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,old-sampler,1
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,old-sampler,1
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,old-sampler,1
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,old-sampler,1
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,old-sampler,1
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,old-sampler,1
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,old-sampler,1
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,old-sampler,1
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,old-sampler,1
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,old-sampler,1
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,old-sampler,1
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,old-sampler,1
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,old-sampler,1
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE Department = 'Estrella';
+```",sql,old-sampler,1
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 5;
+```",sql,old-sampler,1
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 5;
+```",sql,old-sampler,1
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE EmployeeCount > 0 AND EmployeeNumber > 0 AND EnvironmentSatisfaction = 1 AND Gender = 'Male';
+```",sql,old-sampler,1
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobRole = 'Estancado';
+```",sql,old-sampler,1
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE EmployeeCount = 0 AND OverTime = FALSE;
+```",sql,old-sampler,1
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,old-sampler,2
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,0.0,SELECT COUNT(*) FROM Employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,old-sampler,2
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,old-sampler,2
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,old-sampler,2
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,old-sampler,2
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,old-sampler,2
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,old-sampler,2
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,old-sampler,2
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,old-sampler,2
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,old-sampler,2
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,old-sampler,2
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,old-sampler,2
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,old-sampler,2
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,old-sampler,2
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,old-sampler,2
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,old-sampler,2
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,old-sampler,2
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,old-sampler,2
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,old-sampler,2
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,old-sampler,2
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,old-sampler,2
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,old-sampler,2
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,old-sampler,2
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,old-sampler,2
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,old-sampler,2
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,old-sampler,2
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,old-sampler,2
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,old-sampler,2
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,old-sampler,2
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,old-sampler,2
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(*) FROM employees WHERE Department = 'Estrella' ORDER BY EmployeeCount ASC LIMIT 1,sql,old-sampler,2
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeCount > 0 AND PerformanceRating > 5,sql,old-sampler,2
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeSatisfaction = 5,sql,old-sampler,2
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeCount > 0 AND EmployeeNumber > 0 AND EnvironmentSatisfaction = 1 AND Gender = 'Male' AND Over18 = 'Yes' AND YearsInCurrentRole = 0 AND YearsWithCurrManager = 0 AND YearsWithCurrManager = 0 AND YearsWithCurrManager = 0 AND YearsWithCurrManager = 0 AND Year,sql,old-sampler,2
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Stancado',sql,old-sampler,2
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeCount = 0 AND OverTime = 0 AND YearsInCurrentRole = 0 AND YearsWithCurrManager = 0 AND YearsWithCurrManager = 0 AND YearsInCurrentRole = 0 AND YearsWithCurrManager = 0 AND YearsInCurrentRole = 0 AND YearsWithCurrManager = 0 AND YearsInCurrentRole = 0 AND ,sql,old-sampler,2
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,3
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,3
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,old-sampler,3
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,old-sampler,3
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,old-sampler,3
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,old-sampler,3
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,3
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,3
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,old-sampler,3
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,old-sampler,3
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,old-sampler,3
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,old-sampler,3
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,3
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,old-sampler,3
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1;
+```",sql,old-sampler,3
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1;
+```",sql,old-sampler,3
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,old-sampler,3
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,old-sampler,3
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,old-sampler,3
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,old-sampler,3
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,old-sampler,3
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,old-sampler,3
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,old-sampler,3
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,old-sampler,3
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,old-sampler,3
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,old-sampler,3
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,old-sampler,3
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,old-sampler,3
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,old-sampler,3
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,old-sampler,3
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel = 'Estrella';
+```",sql,old-sampler,3
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 5;
+```",sql,old-sampler,3
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 1;
+```",sql,old-sampler,3
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE EmployeeCount > 1000;
+```",sql,old-sampler,3
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobRole = 'Estancado';
+```",sql,old-sampler,3
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE EmployeeCount = 0 AND OverTime = FALSE;
+```",sql,old-sampler,3
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany <= 2
+  AND PerformanceRating = 4
+  AND Attrition = 'No';
+```",sql,sync,1
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,sync,1
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE PerformanceRating = 4
+  AND MonthlyIncome < 5000
+  AND TrainingTimesLastYear = 0;
+```",sql,sync,1
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE PerformanceRating = 4
+  AND MonthlyIncome < 5000
+  AND TrainingTimesLastYear = 0;
+```",sql,sync,1
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsInCurrentRole > 5
+  AND YearsSinceLastPromotion > 5;
+```",sql,sync,1
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsInCurrentRole > 5
+  AND YearsSinceLastPromotion > 5;
+```",sql,sync,1
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,sync,1
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,sync,1
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE PerformanceRating = 4
+  AND MonthlyIncome < 5000
+  AND TrainingTimesLastYear = 0;
+```",sql,sync,1
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE PerformanceRating = 4
+  AND MonthlyIncome < 5000
+  AND TrainingTimesLastYear = 0;
+```",sql,sync,1
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsInCurrentRole > 5
+  AND YearsSinceLastPromotion > 5;
+```",sql,sync,1
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsInCurrentRole > 5
+  AND YearsSinceLastPromotion > 5;
+```",sql,sync,1
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany <= 4
+  AND PerformanceRating = 4
+  AND Attrition = 'No';
+```",sql,sync,1
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany <= 4
+  AND PerformanceRating = 4
+  AND Attrition = 'No';
+```",sql,sync,1
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE PerformanceRating = 4
+  AND MonthlyIncome < 8000
+  AND TrainingTimesLastYear <= 1;
+```",sql,sync,1
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE PerformanceRating = 4
+  AND MonthlyIncome < 8000
+  AND TrainingTimesLastYear <= 1;
+```",sql,sync,1
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsInCurrentRole > 7
+  AND YearsSinceLastPromotion > 3;
+```",sql,sync,1
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsInCurrentRole > 7
+  AND YearsSinceLastPromotion > 3;
+```",sql,sync,1
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE OverTime = 'Yes'
+  AND WorkLifeBalance <= 2;
+```",sql,sync,1
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE OverTime = 'Yes'
+  AND WorkLifeBalance <= 2;
+```",sql,sync,1
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,sync,1
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE OverTime = 'Yes'
+  AND WorkLifeBalance <= 2;
+```",sql,sync,1
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany >= 10
+  AND Attrition = 'No';
+```",sql,sync,1
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany >= 10
+  AND Attrition = 'No';
+```",sql,sync,1
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany >= 10
+  AND Attrition = 'No';
+```",sql,sync,1
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE YearsAtCompany >= 10
+  AND Attrition = 'No';
+```",sql,sync,1
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,sync,1
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,sync,1
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,sync,1
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,sync,1
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE EmployeeLevel = 'Stellar';
+```",sql,sync,1
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE EmployeeLevel = 'Stellar';
+```",sql,sync,1
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE EmployeeRole = 'Riesgo de Fuga';
+```",sql,sync,1
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE Age > 65
+  AND BusinessTravel = 'Yes'
+  AND DailyRate > 5000
+  AND Department = 'Marketing';
+```",sql,sync,1
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE JobRole = 'Stancado';
+```",sql,sync,1
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,"```sql
+SELECT COUNT(*) AS EmployeeCount
+FROM employees
+WHERE Over18 = 'Yes' AND YearsInCurrentRole = 'No' AND YearsSinceLastPromotion = 'No';
+```",sql,sync,1
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,2
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,2
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,sync,2
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,sync,2
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,sync,2
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,sync,2
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,2
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,2
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,sync,2
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,sync,2
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,sync,2
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,sync,2
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,2
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,2
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,sync,2
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,sync,2
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,sync,2
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,sync,2
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,sync,2
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,sync,2
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,sync,2
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,sync,2
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,sync,2
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,sync,2
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,sync,2
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,sync,2
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,sync,2
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,sync,2
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,sync,2
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,sync,2
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeLevel = 'Stellar',sql,sync,2
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeSatisfaction = 'Estrellas',sql,sync,2
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(*) FROM employees WHERE BusinessTravel = 'Fuga',sql,sync,2
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes',sql,sync,2
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Stancado',sql,sync,2
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(*) FROM employees WHERE Over18 = 'Yes' AND YearsInCurrentRole = 'Yes',sql,sync,2
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,3
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,3
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,sync,3
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,sync,3
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,sync,3
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,sync,3
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,3
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,3
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,sync,3
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,sync,3
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,sync,3
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,sync,3
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,3
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,sync,3
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,sync,3
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,sync,3
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,sync,3
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,sync,3
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,sync,3
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,sync,3
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,sync,3
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,sync,3
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,sync,3
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,sync,3
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,sync,3
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,sync,3
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,sync,3
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,sync,3
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,sync,3
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,sync,3
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(*) FROM employees WHERE JobLevel = 'Estrella',sql,sync,3
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 5,sql,sync,3
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 5,sql,sync,3
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(*) FROM employees WHERE Over18 = 'Yes' AND PercentSalaryHike = 'High',sql,sync,3
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Stancado',sql,sync,3
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(*) FROM employees WHERE Over18 = 'Yes' AND YearsWithCurrManager = 'No',sql,sync,3
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag2,1
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag2,1
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,"```sql
+SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,lag2,1
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,"```sql
+SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,lag2,1
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag2,1
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag2,1
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag2,1
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag2,1
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,lag2,1
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,lag2,1
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag2,1
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag2,1
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag2,1
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag2,1
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1;
+```",sql,lag2,1
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT count(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1;
+```",sql,lag2,1
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,lag2,1
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,lag2,1
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,"```sql
+SELECT count(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag2,1
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,"```sql
+SELECT count(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag2,1
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,"```sql
+SELECT count(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag2,1
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,"```sql
+SELECT count(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag2,1
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag2,1
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag2,1
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag2,1
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,"```sql
+SELECT count(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag2,1
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,"```sql
+SELECT count(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag2,1
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,"```sql
+SELECT count(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag2,1
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,"```sql
+SELECT count(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag2,1
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,"```sql
+SELECT count(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag2,1
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,"```sql
+SELECT count(*) FROM employees WHERE BusinessTravel = 'Estrella' ORDER BY Age ASC LIMIT 1;
+```",sql,lag2,1
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,"```sql
+SELECT count(*) FROM employees WHERE BusinessTravel = 'Ascenso';
+```",sql,lag2,1
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,"```sql
+SELECT count(*) FROM employees WHERE BusinessTravel = 'Fuga';
+```",sql,lag2,1
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,"```sql
+SELECT count(*) FROM employees WHERE Attrition = true;
+```",sql,lag2,1
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,"```sql
+SELECT count(*) FROM employees WHERE JobRole = 'Stancado';
+```",sql,lag2,1
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,"```sql
+SELECT count(*) FROM employees WHERE Over18 = 'Yes' AND OverTime = 'Yes' AND PercentSalaryHike = 0;
+```",sql,lag2,1
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,2
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,2
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag2,2
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag2,2
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag2,2
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag2,2
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,2
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,2
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag2,2
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag2,2
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag2,2
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag2,2
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,2
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,2
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,lag2,2
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,lag2,2
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,lag2,2
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,lag2,2
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag2,2
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag2,2
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag2,2
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag2,2
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag2,2
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag2,2
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag2,2
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag2,2
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag2,2
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag2,2
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag2,2
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag2,2
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(*) FROM employees WHERE JobLevel = 'Estrella',sql,lag2,2
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(*) FROM employees ORDER BY EmployeeSatisfaction ASC,sql,lag2,2
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(*) FROM employees WHERE BusinessTravel = 'F',sql,lag2,2
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE,sql,lag2,2
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Stancado',sql,lag2,2
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE,sql,lag2,2
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,3
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,3
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag2,3
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag2,3
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag2,3
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag2,3
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,3
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,3
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag2,3
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag2,3
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag2,3
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag2,3
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,3
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag2,3
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,lag2,3
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,lag2,3
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,lag2,3
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,lag2,3
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag2,3
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag2,3
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag2,3
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag2,3
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag2,3
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag2,3
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag2,3
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag2,3
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag2,3
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag2,3
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag2,3
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag2,3
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE EmployeeLevel = 'Estrella',sql,lag2,3
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE EmployeeCount > (SELECT MAX(EmployeeCount) FROM employees),sql,lag2,3
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Attrition = TRUE,sql,lag2,3
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Attrition = TRUE,sql,lag2,3
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Estancado',sql,lag2,3
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Over18 = 'N' AND YearsWithCurrManager = 'N',sql,lag2,3
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag8,1
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 
+  AND Attrition = 'No';
+```",sql,lag8,1
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 
+  AND TrainingTimesLastYear = 0;
+```",sql,lag8,1
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 
+  AND TrainingTimesLastYear = 0;
+```",sql,lag8,1
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE YearsInCurrentRole > 5 
+  AND YearsSinceLastPromotion > 5;
+```",sql,lag8,1
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag8,1
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 
+  AND Attrition = 'No';
+```",sql,lag8,1
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 
+  AND Attrition = 'No';
+```",sql,lag8,1
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 
+  AND TrainingTimesLastYear = 0;
+```",sql,lag8,1
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 
+  AND TrainingTimesLastYear = 0;
+```",sql,lag8,1
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag8,1
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag8,1
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 
+  AND Attrition = 'No';
+```",sql,lag8,1
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 
+  AND Attrition = 'No';
+```",sql,lag8,1
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 
+  AND TrainingTimesLastYear <= 1;
+```",sql,lag8,1
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 
+  AND TrainingTimesLastYear <= 1;
+```",sql,lag8,1
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,lag8,1
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,lag8,1
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag8,1
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag8,1
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag8,1
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag8,1
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag8,1
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag8,1
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag8,1
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag8,1
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag8,1
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag8,1
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag8,1
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag8,1
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE Department = 'Estrella';
+```",sql,lag8,1
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE Attrition = TRUE;
+```",sql,lag8,1
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE Attrition = TRUE;
+```",sql,lag8,1
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE Attrition = TRUE;
+```",sql,lag8,1
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE JobInvolvement = 2;
+```",sql,lag8,1
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,"```sql
+SELECT COUNT(*) 
+FROM employees 
+WHERE EmployeeCount > 1;
+```",sql,lag8,1
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,0.0,SELECT count(JobInvolvement) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 'No',sql,lag8,2
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,0.0,SELECT count(JobInvolvement) FROM employees WHERE YearsAtCompany <= 2  AND  Institution = 'Rising Star',sql,lag8,2
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,0.0,SELECT count(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000,sql,lag8,2
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,0.0,SELECT count(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000,sql,lag8,2
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,0.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion,sql,lag8,2
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,0.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion,sql,lag8,2
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND JobInvolvement = 'Star',sql,lag8,2
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND Attrition = 'No',sql,lag8,2
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT count(EmployeeNumber) FROM employees WHERE PerformanceRating = 4  AND  YearsInFlight = ,sql,lag8,2
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT count(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000,sql,lag8,2
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT count(EmployeeInvolvement) FROM employees WHERE YearsInCurrentRole > 5  AND  Department = 'Stanc',sql,lag8,2
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag8,2
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 4 AND JobInvolvement = 'Star',sql,lag8,2
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 4 AND Attrition = 'No',sql,lag8,2
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT count(EmployeeNumber) FROM employees WHERE PerformanceRating = 4  AND  YearsInJob = 'Flight',sql,lag8,2
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT count(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000,sql,lag8,2
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT count(EmployeeInvolvement) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion >,sql,lag8,2
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,lag8,2
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,SELECT count(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag8,2
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,SELECT count(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag8,2
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,SELECT count(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag8,2
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,SELECT count(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag8,2
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8,2
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8,2
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8,2
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,SELECT count(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8,2
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,SELECT count(EmployeeNumber) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag8,2
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,SELECT count(EmployeeNumber) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag8,2
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,SELECT count(EmployeeNumber) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag8,2
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,SELECT count(EmployeeNumber) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag8,2
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT count(*) FROM employees WHERE jobinvolvement = 'estrella' ORDER BY age,sql,lag8,2
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT count(*) FROM employees WHERE businesstravel = 'est',sql,lag8,2
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT count(*) FROM employees where education = 'R',sql,lag8,2
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT count(EmployeeNumber) FROM employees where EducationField = 'Abandon',sql,lag8,2
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT count(*) FROM employees where jobinvolvement = 'stanc',sql,lag8,2
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT count(EmployeeNumber) FROM employees where JobInvolvement = 'Stanc' and MaritalStatus = 'No',sql,lag8,2
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,0.0,SELECT COUNT(DISTINCT JobInvolvement) FROM employees WHERE JobLevel = 'Senior' AND JobInvolvement > 0 AND JobRole = 'Manager' AND JobSatisfaction = 4 AND YearsInCurrentRole > 0 AND YearsWithCurrManager > 0 AND YearsSinceLastPromotion > 0 AND YearsWithCurrManager > 0 AND YearsInCurrentRole > 0 AND Ye,sql,lag8,3
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,0.0,SELECT COUNT(DISTINCT CASE WHEN JobLevel = 4 THEN 1 ELSE NULL END) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8,3
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8,3
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8,3
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,0.0,SELECT COUNT(YearsInCurrentRole) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8,3
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5 AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8,3
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8,3
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 2 AND Attrition = 'No',sql,lag8,3
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0 AND (YearsAtCompany <= 2 OR PerformanceRating = 4 AND Attrition = 'No'),sql,lag8,3
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0 AND YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag8,3
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5 AND JobRole = 'Stagnant Role',sql,lag8,3
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5 AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8,3
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8,3
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE PerformanceRating = 4 AND YearsAtCompany <= 4 AND Attrition = 'No',sql,lag8,3
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1 AND (EmployeeCount = 0 OR EmployeeCount = 1),sql,lag8,3
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1 AND YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag8,3
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3 AND JobRole = 'Stagnant Role',sql,lag8,3
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3 AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8,3
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No' AND OverTime = 'Yes',sql,lag8,3
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2 AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8,3
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag8,3
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2 AND Attrition = 'No',sql,lag8,3
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,0.0,SELECT COUNT(YearsAtCompany) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8,3
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No' AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8,3
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No' AND YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag8,3
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No' AND EmployeeLevel = 'Veteran',sql,lag8,3
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE MonthlyIncome < 5000 AND JobLevel >= 3 AND MonthlyIncome < 10000 AND Attrition = 'No',sql,lag8,3
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000 AND PerformanceRating = 4 AND TrainingTimesLastYear = 0,sql,lag8,3
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE MonthlyIncome < 5000 AND YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5 AND YearsWithCurrManager > 5 AND YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5 AND YearsWithCurrManager > 5 AND YearsInCurrentRole > 5 AND YearsSinceLastPromotio,sql,lag8,3
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE MonthlyIncome < 5000 AND JobLevel >= 3 AND MonthlyIncome < 10000 AND Attrition = 'No',sql,lag8,3
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Department = 'Estrella' AND Attrition = FALSE AND BusinessTravel = 'No' AND EmployeeCount > 0 AND EmployeeNumber > 0 AND EmployeeNumber > 0 AND EmployeeNumber > 0 AND EmployeeNumber > 0 AND EmployeeNumber > 0 AND EmployeeNumber > 0 AND EmployeeNumber,sql,lag8,3
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE EmployeeCount > 0 AND EmployeeSatisfaction = 5,sql,lag8,3
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE EmployeeCount = 1 AND EmployeeRole = 'Risk of Fuga' AND Attrition = FALSE AND BusinessTravel = 'No' AND MonthlyIncome < 1000000 AND YearsWithCurrManager > 0 AND YearsInCurrentRole > 0 AND YearsSinceLastPromotion > 0 AND YearsWithCurrManager > 0 AND Y,sql,lag8,3
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE Attrition = 'No' AND BusinessTravel = 'No' AND EmployeeCount > 0 AND Over18 = 'No' AND OverTime = 'No' AND PercentSalaryHike = 'No' AND PerformanceRating = 'No' AND RelationshipSatisfaction = 'No' AND StandardHours = 'No' AND StockOptionLevel = 'No' ,sql,lag8,3
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE JobRole = 'Estancado' AND JobInvolvement = 1 AND JobLevel = 1 AND Gender = 'F' AND Over18 = 'N' AND OverTime = 'N' AND PercentSalaryHike = 0 AND PerformanceRating = 5 AND RelationshipSatisfaction = 5 AND StandardHours = 5 AND StockOptionLevel = 5 AND,sql,lag8,3
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(EmployeeNumber) FROM employees WHERE EmployeeCount = 0 AND OverTime = FALSE AND YearsWithCurrManager = 0 AND YearsInCurrentRole = 0 AND YearsSinceLastPromotion = 0 AND YearsWithCurrManager = 0 AND YearsInCurrentRole = 0 AND YearsSinceLastPromotion = 0 AND YearsWithCurrManager = 0 AND Ye,sql,lag8,3
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag8-fix,1
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag8-fix,1
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,lag8-fix,1
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,lag8-fix,1
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag8-fix,1
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag8-fix,1
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag8-fix,1
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag8-fix,1
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,lag8-fix,1
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,lag8-fix,1
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag8-fix,1
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5;
+```",sql,lag8-fix,1
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag8-fix,1
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No';
+```",sql,lag8-fix,1
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1;
+```",sql,lag8-fix,1
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1;
+```",sql,lag8-fix,1
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,lag8-fix,1
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3;
+```",sql,lag8-fix,1
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag8-fix,1
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag8-fix,1
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag8-fix,1
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2;
+```",sql,lag8-fix,1
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag8-fix,1
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag8-fix,1
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag8-fix,1
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag8-fix,1
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag8-fix,1
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag8-fix,1
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag8-fix,1
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000;
+```",sql,lag8-fix,1
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE EmployeeLevel = 'Stellar';
+```",sql,lag8-fix,1
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE EmployeeCount > 18;
+```",sql,lag8-fix,1
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE EmployeeCount > 0 AND EmployeeRole = 'Riesgo de Fuga';
+```",sql,lag8-fix,1
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE Attrition = TRUE;
+```",sql,lag8-fix,1
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE JobRole = 'Stancado';
+```",sql,lag8-fix,1
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE Over18 = 'Yes' AND YearsWithCurrManager = 'No';
+```",sql,lag8-fix,1
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8-fix,2
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8-fix,2
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8-fix,2
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8-fix,2
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag8-fix,2
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag8-fix,2
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8-fix,2
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 2 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8-fix,2
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8-fix,2
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8-fix,2
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag8-fix,2
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND YearsSinceLastPromotion > 5,sql,lag8-fix,2
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8-fix,2
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany <= 4 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8-fix,2
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,lag8-fix,2
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,1.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,lag8-fix,2
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,lag8-fix,2
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,1.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,lag8-fix,2
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag8-fix,2
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag8-fix,2
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag8-fix,2
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,1.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes' AND WorkLifeBalance <= 2,sql,lag8-fix,2
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';,sql,lag8-fix,2
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8-fix,2
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8-fix,2
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,1.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8-fix,2
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag8-fix,2
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag8-fix,2
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag8-fix,2
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,1.0,SELECT COUNT(*) FROM employees WHERE JobLevel >= 3 AND MonthlyIncome < 10000,sql,lag8-fix,2
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(*) FROM employees WHERE Department = 'Estrella' ORDER BY Age ASC LIMIT 1,sql,lag8-fix,2
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeSatisfaction = 5,sql,lag8-fix,2
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE AND Gender = 'Male' AND EducationField = 'Bachelor's',sql,lag8-fix,2
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = TRUE,sql,lag8-fix,2
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Estancado';,sql,lag8-fix,2
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeCount = 0 AND OverTime = FALSE AND YearsWithCurrManager = 0,sql,lag8-fix,2
+val,orig,right,Rising Star,¿Cuántos talentos en ascenso tenemos?,0.0,SELECT COUNT(DISTINCT JobRole) FROM employees WHERE JobInvolvement = 'Ascension',sql,lag8-fix,3
+val,orig,right,Rising Star,Necesito saber cuántas estrellas emergentes hay entre los empleados.,0.0,"```sql
+SELECT COUNT(DISTINCT EmployeeRole) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1;
+```",sql,lag8-fix,3
+val,orig,right,Flight Risk,¿Cuántas personas de la plantilla están en riesgo de fuga?,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes',sql,lag8-fix,3
+val,orig,right,Flight Risk,Necesito el conteo de empleados en riesgo de fuga.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0;
+```",sql,lag8-fix,3
+val,orig,right,Stagnant Role,¿Cuántas personas llevan tiempo estancadas en su rol?,0.0,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5,sql,lag8-fix,3
+val,orig,right,Stagnant Role,Necesito el conteo de empleados con rol estancado.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5;
+```",sql,lag8-fix,3
+test,orig,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1,sql,lag8-fix,3
+test,orig,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1,sql,lag8-fix,3
+test,orig,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 5000 AND TrainingTimesLastYear = 0,sql,lag8-fix,3
+test,orig,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes',sql,lag8-fix,3
+test,orig,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 5 AND PerformanceRating = 4 AND Attrition = 'No',sql,lag8-fix,3
+test,orig,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5,sql,lag8-fix,3
+test,changed,right,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1,sql,lag8-fix,3
+test,changed,right,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(*) FROM employees WHERE PerformanceRating = 4 AND YearsSinceLastPromotion <= 1,sql,lag8-fix,3
+test,changed,right,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes' AND PerformanceRating = 4 AND MonthlyIncome < 8000 AND TrainingTimesLastYear <= 1,sql,lag8-fix,3
+test,changed,right,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes',sql,lag8-fix,3
+test,changed,right,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(*) FROM employees WHERE YearsInCurrentRole > 7 AND YearsSinceLastPromotion > 3,sql,lag8-fix,3
+test,changed,right,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(*) FROM employees WHERE YearsSinceLastPromotion > 5,sql,lag8-fix,3
+test,new,right,Burnout Risk,¿Cuántos empleados están en riesgo de agotamiento?,0.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes',sql,lag8-fix,3
+test,new,right,Burnout Risk,Dame el número de empleados con riesgo de burnout.,0.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes',sql,lag8-fix,3
+test,new,right,Burnout Risk,Cuenta los empleados en riesgo de agotamiento.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes'
+```",sql,lag8-fix,3
+test,new,right,Burnout Risk,¿Qué cantidad de empleados tiene riesgo de agotamiento?,0.0,SELECT COUNT(*) FROM employees WHERE OverTime = 'Yes',sql,lag8-fix,3
+test,new,right,Loyal Veteran,¿Cuántos veteranos leales hay en la empresa?,0.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8-fix,3
+test,new,right,Loyal Veteran,Dame el número de veteranos leales.,0.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8-fix,3
+test,new,right,Loyal Veteran,Cuenta los empleados que son veteranos leales.,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No';
+```",sql,lag8-fix,3
+test,new,right,Loyal Veteran,¿Cuántos empleados califican como veteranos leales?,0.0,SELECT COUNT(*) FROM employees WHERE YearsAtCompany >= 10 AND Attrition = 'No',sql,lag8-fix,3
+test,new,right,Underpaid Senior,¿Cuántos seniors mal pagados tenemos?,0.0,SELECT COUNT(*) FROM employees WHERE MonthlyIncome < 5000,sql,lag8-fix,3
+test,new,right,Underpaid Senior,Dame el número de empleados senior mal pagados.,0.0,SELECT COUNT(*) FROM employees WHERE MonthlyIncome < 5000,sql,lag8-fix,3
+test,new,right,Underpaid Senior,Cuenta los seniors mal pagados.,0.0,"```sql
+SELECT COUNT(EmployeeNumber) FROM employees WHERE MonthlyIncome < 5000
+```",sql,lag8-fix,3
+test,new,right,Underpaid Senior,¿Qué cantidad de empleados son seniors mal pagados?,0.0,"```sql
+SELECT COUNT(*) FROM employees WHERE MonthlyIncome < 5000
+```",sql,lag8-fix,3
+test,orig,none,Rising Star,¿Cuántos empleados entran en la categoría estrella en ascenso?,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeLevel = 'Star',sql,lag8-fix,3
+test,orig,none,Rising Star,Cantidad de empleados considerados estrellas en ascenso.,0.0,SELECT COUNT(*) FROM employees WHERE EmployeeSatisfaction = 5,sql,lag8-fix,3
+test,orig,none,Flight Risk,¿Cuántos empleados califican como riesgo de fuga?,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes',sql,lag8-fix,3
+test,orig,none,Flight Risk,Cantidad de empleados con riesgo de abandonar la empresa.,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = 'Yes',sql,lag8-fix,3
+test,orig,none,Stagnant Role,¿Cuántos empleados califican como rol estancado?,0.0,SELECT COUNT(*) FROM employees WHERE JobRole = 'Stancado',sql,lag8-fix,3
+test,orig,none,Stagnant Role,Cantidad de empleados estancados sin promoción.,0.0,SELECT COUNT(*) FROM employees WHERE Attrition = FALSE,sql,lag8-fix,3
