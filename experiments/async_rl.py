@@ -1,7 +1,7 @@
 """Sync vs async GRPO for the harness adapter, and what off-policy samples do to it.
 
 Off-policy = the samples came from a different policy than the one being updated. Two ways to get there, both measured:
-  sampler  the generator does not sample from pi. E16/E19 passed only temperature=1.0, so generate() silently kept the
+  sampler  the generator does not sample from pi. adapter.py passes only temperature=1.0, so generate() silently kept the
            model's defaults (top_p 0.8, top_k 20, repetition_penalty 1.05) while the loss assumed plain pi.
   lag      the generator holds older weights (async RL). Simulated exactly: a batch trained at step t was sampled
            with the LoRA weights of step t - lag, as if it had waited in a rollout queue.

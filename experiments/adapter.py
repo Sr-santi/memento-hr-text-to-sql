@@ -73,7 +73,7 @@ Past cases, with the evaluator's feedback:
 If a past case's feedback gives a definition, use it exactly. Reply with the SQL only: no explanation, no code fences."""
 
 
-# Splits over the 10 paraphrases per term (v2). E16 (commit d79d039) trained on 0-5 and tested on 6-9, but its memory cases
+# Splits over the 10 paraphrases per term (v2). The preliminary run (commit d79d039) trained on 0-5 and tested on 6-9, but its memory cases
 # quoted paraphrases 6-9 during training, so that test was not clean. Now every prompt only uses text from its own split.
 SPLIT = {"train": range(0, 6), "val": range(6, 8), "test": range(8, 10)}
 
@@ -123,7 +123,12 @@ def truth(rule):
 def answer(sql):
     sql = re.sub(r"^```(?:sql)?\s*|\s*```$", "", sql.strip())
     try:
+        kinds = [s.type for s in duckdb.extract_statements(sql)]
+        if kinds != [duckdb.StatementType.SELECT]:  # model SQL must never change the table: a DELETE or DROP makes every later score wrong
+            return None
         df = con.execute(sql).df()
+    except (duckdb.FatalException, duckdb.InternalException):
+        raise  # the database is broken, so every later score would be wrong too
     except Exception:
         return None
     if df.shape == (1, 1) and pd.api.types.is_number(df.iat[0, 0]):
@@ -281,6 +286,9 @@ def train(memory, steps=150, seed=1, G=8, lr=1e-4, val_every=25):
 
 def check():
     assert answer("SELECT AVG(Age) FROM employees WHERE Age > 999") is None and answer("SELECT 7") == 7
+    rows = answer("SELECT COUNT(*) FROM employees")
+    for sql in ("DELETE FROM employees", "DROP TABLE employees", "BEGIN; SELECT bad", "SELECT 1; DROP TABLE employees"):
+        assert answer(sql) is None and answer("SELECT COUNT(*) FROM employees") == rows, sql
     """No prompt quotes a question from another split; changed rules give counts the old rules do not."""
     pools = {sp: {QUESTIONS[t][i] for t in TERMS for i in r} for sp, r in SPLIT.items()}
     for sp, kind, mem in TEST_SETS:
